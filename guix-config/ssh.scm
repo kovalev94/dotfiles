@@ -30,6 +30,12 @@
     (name "mes.kovalev")
     (user "vitaliy.kovalev")
     (port 22))
+   ;; Gilab
+   (openssh-host
+    (name "gitlab.eltex.loc")
+    (user "vitaliy.kovalev")
+    (port 22)
+    (identity-file "~/.ssh/keys/gitlab-work"))
    ;; Other work machines
    (openssh-host
     (name "*.tester.uc")
