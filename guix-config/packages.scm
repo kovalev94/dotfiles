@@ -24,7 +24,7 @@
                      fonts libreoffice chromium image tex
                      kde-multimedia audio linphone window-management tls
                      compton pulseaudio image-viewers xorg
-                     imagemagick freedesktop xdisorg ssh
+                     imagemagick freedesktop xdisorg ssh samba
                      terminals virtualization spice emacs emacs-xyz
                      rust-apps markup haskell-apps shellutils
                      mail python-xyz check python-check node
@@ -37,7 +37,7 @@
    tcpdump wireguard-tools nmap netcat
    iputils nftables whois fping sshfs
    curl (list isc-bind "utils") sngrep
-   sipp arp-scan
+   sipp arp-scan samba
    ;; File-system
    lvm2 parted
    ;; Archive
