@@ -11,7 +11,7 @@
   #:use-module (gnu services ssh)
   #:use-module (gnu services sysctl)
   #:use-module (gnu services vpn)
-  #:use-module (gnu packages linux)
+  #:use-module (nognu packages linux)
   #:use-module (guix-config channels)
   #:use-module (guix-config system operating-systems base)
   #:export (galahad-system))
