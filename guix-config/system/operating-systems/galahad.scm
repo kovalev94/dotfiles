@@ -1,0 +1,240 @@
+(define-module (guix-config system operating-systems galahad)
+  #:use-module (guix gexp)
+  #:use-module (gnu system)
+  #:use-module (gnu system shadow)
+  #:use-module (gnu system file-systems)
+  #:use-module (gnu system mapped-devices)
+  #:use-module (gnu services)
+  #:use-module (gnu services base)
+  #:use-module (gnu services dns)
+  #:use-module (gnu services networking)
+  #:use-module (gnu services ssh)
+  #:use-module (gnu services sysctl)
+  #:use-module (gnu services vpn)
+  #:use-module (guix-config channels)
+  #:use-module (guix-config system operating-systems base)
+  #:export (galahad-system))
+
+
+;;; Router/firewall/DHCP/DNS server (HP ProLiant DL20 Gen10),
+;;; replacement of the MikroTik/OpenWrt router.
+;;;
+;;; Ports: eno1 -> wan (DHCP from the provider), eno2 -> lan (VLAN trunk).
+;;; Correct "eno1"/"eno2" in the static-networking below if the real
+;;; names differ.
+;;;
+;;; Networks (VLAN id, subnet, router address):
+;;;   mgmt      20  192.168.110.0/27    192.168.110.1    no DHCP, no internet
+;;;   cameras   23  192.168.110.32/28   192.168.110.33   no internet
+;;;   managers  27  192.168.110.128/26  192.168.110.129
+;;;   purchases 26  192.168.110.192/26  192.168.110.193
+;;;   work      24  192.168.111.0/25    192.168.111.1
+;;; Reserved, not configured yet:
+;;;   192.168.110.48/28, 192.168.110.64/26, 192.168.111.128/25
+;;;
+;;; Manual steps (secrets are not stored in the repository):
+;;;   - put the WireGuard private key to /etc/wireguard/private.key
+;;;     (owner root, mode 0400);
+;;;   - set the password for the user "bismark".
+
+(define galahad-system
+  (operating-system
+   (inherit %my-base-system)
+   (host-name "galahad")
+
+   ;; IPv6 is completely disabled.
+   (kernel-arguments
+    (cons "ipv6.disable=1" %default-kernel-arguments))
+
+   (users
+    (cons*
+     (user-account
+      (name "bismark")
+      (comment "Bismark")
+      (uid 1000)
+      (group "users")
+      (home-directory "/home/bismark")
+      (supplementary-groups '("wheel" "netdev")))
+     %base-user-accounts))
+
+   (services
+    (append
+     (list
+      (service static-networking-service-type
+               (list
+                (static-networking
+                 (links
+                  (list
+                   ;; A link without TYPE is an existing interface: it is
+                   ;; found by NAME and changed by link-set with ARGUMENTS.
+                   ;; ((name . "wan")) is (link-set "eno1" #:name "wan").
+                   (network-link
+                    (name "eno1")
+                    (arguments '((name . "wan"))))
+                   ;; Rename and bring the trunk up, the VLANs need it.
+                   (network-link
+                    (name "eno2")
+                    (arguments '((name . "lan")
+                                 (up . #t))))
+                   ;; A link with TYPE is created: (link-add "mgmt" "vlan"
+                   ;; #:type-args '((id . 20) (link . "lan"))).
+                   (network-link
+                    (name "mgmt")
+                    (type 'vlan)
+                    (arguments '((id . 20) (link . "lan"))))
+                   (network-link
+                    (name "cameras")
+                    (type 'vlan)
+                    (arguments '((id . 23) (link . "lan"))))
+                   (network-link
+                    (name "work")
+                    (type 'vlan)
+                    (arguments '((id . 24) (link . "lan"))))
+                   (network-link
+                    (name "purchases")
+                    (type 'vlan)
+                    (arguments '((id . 26) (link . "lan"))))
+                   (network-link
+                    (name "managers")
+                    (type 'vlan)
+                    (arguments '((id . 27) (link . "lan"))))))
+                 (addresses
+                  (list
+                   (network-address
+                    (device "mgmt")
+                    (value "192.168.110.1/27"))
+                   (network-address
+                    (device "cameras")
+                    (value "192.168.110.33/28"))
+                   (network-address
+                    (device "work")
+                    (value "192.168.111.1/25"))
+                   (network-address
+                    (device "purchases")
+                    (value "192.168.110.193/26"))
+                   (network-address
+                    (device "managers")
+                    (value "192.168.110.129/26"))))
+                 ;; The router resolves names through its own dnsmasq.
+                 (name-servers '("127.0.0.1")))))
+
+      ;; DHCP client only for wan; resolv.conf is managed by static-networking.
+      (service dhcpcd-service-type
+               (dhcpcd-configuration
+                (interfaces '("wan"))
+                (no-hook '("resolv.conf"))
+                (extra-content "ipv4only")
+                (shepherd-provision '(dhcpcd-wan))
+                (shepherd-requirement '(networking))))
+
+      (service dnsmasq-service-type
+               (dnsmasq-configuration
+                ;; Upstream is only 8.8.8.8 (peerdns 0 in OpenWrt).
+                (no-resolv? #t)
+                (servers '("8.8.8.8"))
+                (locals '("/ipoint-lan/"))
+                (host-records '("unifi,unifi.office.ipoint-lan,10.10.113.1"))
+                (cache-size 1000)
+                ;; Equal to "bogus-priv" of OpenWrt.
+                (forward-private-reverse-lookup? #f)
+                ;; IPv6 is disabled on the system.
+                (ipv6? #f)
+                (extra-options
+                 (list "--domain-needed"
+                       "--localise-queries"
+                       "--stop-dns-rebind"
+                       "--rebind-localhost-ok"
+                       "--expand-hosts"
+                       "--domain=office.ipoint-lan"
+                       "--dhcp-authoritative"
+                       "--edns-packet-max=1232"
+                       "--quiet-dhcp"
+                       "--bind-dynamic"
+                       "--dhcp-leasefile=/var/lib/misc/dnsmasq.leases"
+                       ;; DNS on every VLAN.
+                       "--interface=mgmt"
+                       "--interface=cameras"
+                       "--interface=work"
+                       "--interface=purchases"
+                       "--interface=managers"
+                       ;; DHCP: the whole subnet except the router address,
+                       ;; none in mgmt.
+                       "--dhcp-range=interface:cameras,192.168.110.34,192.168.110.46,255.255.255.240,12h"
+                       "--dhcp-range=interface:work,192.168.111.2,192.168.111.126,255.255.255.128,12h"
+                       "--dhcp-range=interface:purchases,192.168.110.194,192.168.110.254,255.255.255.192,12h"
+                       "--dhcp-range=interface:managers,192.168.110.130,192.168.110.190,255.255.255.192,12h"))))
+
+      (service wireguard-service-type
+               (wireguard-configuration
+                (interface "unifi_cntrl_vpn")
+                (addresses '("10.10.113.2/29"))
+                (port 51833)
+                ;; The key is placed manually, a new one must not be generated.
+                (private-key "/etc/wireguard/private.key")
+                (bootstrap-private-key? #f)
+                (peers
+                 (list
+                  (wireguard-peer
+                   (name "unifi-controller")
+                   (public-key "rKUcd4eKCXDfa+FIpsJIL6KyDAYk2Q2wvbRXV/QEpTQ=")
+                   (endpoint "176.126.103.60:51833")
+                   (allowed-ips '("10.10.113.0/29"
+                                  "10.10.113.16/28"
+                                  "192.168.112.0/23"
+                                  "192.168.114.0/23"))
+                   (keep-alive 20))))))
+
+      ;; The router must forward packets.
+      (simple-service 'galahad-sysctl sysctl-service-type
+                      '(("net.ipv4.ip_forward" . "1"))))
+
+     (modify-services (operating-system-user-services %my-base-system)
+                      (delete network-manager-service-type)
+                      (openssh-service-type
+                       config => (openssh-configuration
+                                  (inherit config)
+                                  (port-number 57655)
+                                  (password-authentication? #f)
+                                  (authorized-keys
+                                   `(("bismark"
+                                      ,(local-file
+                                        (string-append
+                                         %distro-root-directory
+                                         "/guix-config/system/aux-files/galahad/ssh/bismark.pub")))))))
+                      (nftables-service-type
+                       config => (nftables-configuration
+                                  (ruleset
+                                   (local-file
+                                    (string-append
+                                     %distro-root-directory
+                                     "/guix-config/system/aux-files/galahad/nftables/rules"))))))))
+
+   ;; No separate /home on this server.
+   (mapped-devices
+    (list
+     (mapped-device
+      (source "Guix")
+      (targets (list "Guix-Root" "Guix-Swap"))
+      (type lvm-device-mapping))))
+
+   (file-systems
+    (cons*
+     (file-system
+      (mount-point "/")
+      (device "/dev/mapper/Guix-Root")
+      (dependencies mapped-devices)
+      (type "ext4"))
+     (file-system
+      (mount-point "/boot/efi")
+      (device (file-system-label "EFI"))
+      (type "vfat"))
+     %base-file-systems))
+
+   (swap-devices
+    (list
+     (swap-space
+      (target "/dev/mapper/Guix-Swap")
+      (dependencies mapped-devices))))))
+
+
+galahad-system

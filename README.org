@@ -22,7 +22,7 @@
     (=emacs-xyz=, =golang-xyz=, =python-xyz=).
   - =system/operating-systems/= :: конфигурации операционных систем.
     Общие базовые конфигурации: =base.scm=, =desktop.scm=. Конфигурации
-    отдельных машин: =damocles=, =gawain=, =mirage=, =tristan=. Кроме того,
+    отдельных машин: =damocles=, =galahad=, =gawain=, =mirage=, =tristan=. Кроме того,
     =guix-installer.scm= — пользовательский установочный ISO-образ на базе
     =installation-os-nonfree= из nonguix.
   - =system/aux-files/= :: вспомогательные файлы, подключаемые к конфигурациям

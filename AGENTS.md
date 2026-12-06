@@ -57,7 +57,7 @@
   - `system/` — всё, что касается конфигурации системы:
     - `operating-systems/` — конфигурации ОС. Базовые, от которых
       наследуются остальные: `base.scm`, `desktop.scm`. Конфигурации
-      конкретных машин: `damocles`, `gawain`, `mirage`, `tristan`.
+      конкретных машин: `damocles`, `galahad`, `gawain`, `mirage`, `tristan`.
       Отдельно — `guix-installer.scm`: установочный ISO на базе
       nonguix (`installation-os-nonfree`).
     - `aux-files/` — вспомогательные файлы, подключаемые в конфиги
