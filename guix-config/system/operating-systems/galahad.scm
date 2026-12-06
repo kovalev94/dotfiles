@@ -11,6 +11,7 @@
   #:use-module (gnu services ssh)
   #:use-module (gnu services sysctl)
   #:use-module (gnu services vpn)
+  #:use-module (gnu packages linux)
   #:use-module (guix-config channels)
   #:use-module (guix-config system operating-systems base)
   #:export (galahad-system))
@@ -42,6 +43,7 @@
    (inherit %my-base-system)
    (host-name "galahad")
 
+   (kernel linux)
    ;; IPv6 is completely disabled.
    (kernel-arguments
     (cons "ipv6.disable=1" %default-kernel-arguments))
