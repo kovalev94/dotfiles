@@ -182,7 +182,7 @@
                                   "10.10.113.16/28"
                                   "192.168.112.0/23"
                                   "192.168.114.0/23"))
-                   (keep-alive 20)))))))
+                   (keep-alive 20))))))
 
       ;; The router must forward packets.
       (simple-service 'galahad-sysctl sysctl-service-type
