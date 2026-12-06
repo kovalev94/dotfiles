@@ -1,0 +1,82 @@
+flush ruleset
+
+# Zones (interfaces):
+#   WAN        - wan
+#   MGMT       - mgmt        (VLAN 20, 192.168.110.0/27,   no DHCP, no internet)
+#   CAMERAS    - cameras     (VLAN 23, 192.168.110.32/28,  no internet)
+#   WORK       - work        (VLAN 24, 192.168.111.0/25)
+#   PURCHASES  - purchases   (VLAN 26, 192.168.110.192/26)
+#   MANAGERS   - managers    (VLAN 27, 192.168.110.128/26, admin rights)
+#   CONTROLLER - unifi_cntrl_vpn (WireGuard)
+#
+# IPv6 is disabled on the system, so only IPv4 rules are written.
+
+table inet filter {
+  chain input {
+    type filter hook input priority 0; policy drop;
+
+    ct state established,related accept
+    ct state invalid drop
+    iifname "lo" accept
+
+    # Synflood protection (WAN only)
+    iifname "wan" tcp flags & (fin|syn|rst|ack) == syn limit rate over 25/second burst 50 packets drop
+
+    # Allow-Ping:ANY-INPUT
+    ip protocol icmp accept
+    # Allow-SSH:ANY-INPUT
+    tcp dport 57655 accept
+    # Allow-Wireguard:WAN-INPUT
+    iifname "wan" udp dport 51833 accept
+
+    # MANAGERS: everything the old ADMINS zone could do
+    iifname "managers" accept
+
+    # Allow-DNS:*-INPUT
+    iifname { "mgmt", "cameras", "work", "purchases" } meta l4proto { tcp, udp } th dport 53 accept
+    # Allow-DHCP:*-INPUT (no DHCP in MGMT)
+    iifname { "cameras", "work", "purchases" } udp sport 68 udp dport 67 accept
+    # Allow-NTP:MGMT-INPUT
+    iifname "mgmt" udp dport 123 accept
+    # Allow-Syslog:MGMT-INPUT
+    iifname "mgmt" udp dport 55514 accept
+    # Allow-NodeExporter:CONTROLLER-INPUT
+    iifname "unifi_cntrl_vpn" ip saddr 10.10.113.1 tcp dport 9100 accept
+  }
+
+  chain forward {
+    type filter hook forward priority 0; policy drop;
+
+    ct state established,related accept
+    ct state invalid drop
+
+    # Drop-DNS:ANY-FORWARD (no exceptions)
+    meta l4proto { tcp, udp } th dport 53 drop
+
+    # MANAGERS: internet, other VLANs, controller (old ADMINS forwardings)
+    iifname "managers" oifname { "wan", "mgmt", "cameras", "work", "purchases", "unifi_cntrl_vpn" } accept
+
+    # Internet access (MGMT and CAMERAS have none)
+    iifname { "work", "purchases" } oifname "wan" accept
+
+    # MGMT <-> CONTROLLER
+    iifname "mgmt" oifname "unifi_cntrl_vpn" accept
+    iifname "unifi_cntrl_vpn" oifname "mgmt" accept
+  }
+
+  # mtu_fix on WAN
+  chain mss_clamp {
+    type filter hook forward priority -150; policy accept;
+
+    oifname "wan" tcp flags & (syn|rst) == syn tcp option maxseg size set rt mtu
+    iifname "wan" tcp flags & (syn|rst) == syn tcp option maxseg size set rt mtu
+  }
+}
+
+table ip nat {
+  chain postrouting {
+    type nat hook postrouting priority 100; policy accept;
+
+    oifname "wan" masquerade
+  }
+}
