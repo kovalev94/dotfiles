@@ -21,7 +21,7 @@
                      telephony disk compression python
                      screen engineering mc vim version-control
                      web web-browsers video password-utils gnupg
-                     fonts libreoffice chromium image tex
+                     fonts libreoffice chromium image tex textutils
                      kde-multimedia audio linphone window-management tls
                      compton pulseaudio image-viewers xorg
                      imagemagick freedesktop xdisorg ssh samba
@@ -43,7 +43,7 @@
    ;; Archive
    unzip zip 7zip
    ;; General
-   python htop screen minicom p11-kit xauth node
+   python htop screen minicom p11-kit xauth node yq
    ;;lrzsz
    mc vim git git-lfs jq ffmpeg password-store
    python gnupg bluez
