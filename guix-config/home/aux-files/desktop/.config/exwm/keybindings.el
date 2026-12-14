@@ -44,14 +44,14 @@
 
 
          ;; movement between windows
-         ([s-left]  . windmove-left)
-         ([s-down]  . windmove-down)
-         ([s-up]    . windmove-up)
-         ([s-right] . windmove-right)
-         ([?\s-h]     . windmove-left)
-         ([?\s-j]     . windmove-down)
-         ([?\s-k]     . windmove-up)
-         ([?\s-l]     . windmove-right)
+         ([s-left]  . my-exwm-windmove-left)
+         ([s-down]  . my-exwm-windmove-down)
+         ([s-up]    . my-exwm-windmove-up)
+         ([s-right] . my-exwm-windmove-right)
+         ([?\s-h]     . my-exwm-windmove-left)
+         ([?\s-j]     . my-exwm-windmove-down)
+         ([?\s-k]     . my-exwm-windmove-up)
+         ([?\s-l]     . my-exwm-windmove-right)
 
          ;; split windows(ex frames)
          ([?\s-o] . my-split-window-right)
