@@ -1,6 +1,6 @@
 (provide 'monitors)
 
-(defvar exwm-randr-plist '(0 "HDMI-1"
+(defvar exwm-randr-plist '(0 "HDMI-2"
                            1 "HDMI-1"
                            2 "HDMI-1"
                            3 "HDMI-1"
@@ -10,6 +10,9 @@
                            7 "HDMI-1"
                            8 "HDMI-1"
                            9 "HDMI-2"))
+
 (defun exwm-change-screen ()
-  (start-process
-   "xrandr" nil "xrandr" "--output" "HDMI-2" "--right-of" "HDMI-1" "--rotate" "right" "--auto"))
+  (interactive)
+  (start-process-shell-command
+   "screen-setup" nil
+   "xrandr --output HDMI-2 --right-of HDMI-1 --rotate right --auto && feh --no-fehbg --bg-scale ~/Pictures/natural-winter-illustration.jpg"))
