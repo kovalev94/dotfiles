@@ -1,6 +1,6 @@
 (provide 'monitors)
 
-(defvar exwm-randr-plist '(0 "HDMI-2"
+(defvar exwm-randr-plist '(0 "HDMI-1"
                            1 "HDMI-1"
                            2 "HDMI-1"
                            3 "HDMI-1"
@@ -8,7 +8,7 @@
                            5 "HDMI-1"
                            6 "HDMI-1"
                            7 "HDMI-1"
-                           8 "HDMI-1"
+                           8 "HDMI-2"
                            9 "HDMI-2"))
 
 (defun exwm-change-screen ()
