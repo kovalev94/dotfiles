@@ -12,4 +12,4 @@
                            9 "HDMI-2"))
 (defun exwm-change-screen ()
   (start-process
-   "xrandr" nil "xrandr" "--output" "HDMI-2" "--right-of" "HDMI-2" "--rotate" "right" "--auto"))
+   "xrandr" nil "xrandr" "--output" "HDMI-2" "--right-of" "HDMI-1" "--rotate" "right" "--auto"))
