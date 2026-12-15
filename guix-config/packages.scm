@@ -84,6 +84,7 @@
    emacs-exwm-transparent emacs-xdg-launcher
    emacs-exwm-modeline-next emacs-move-border
    emacs-transparent
+   emacs-catppuccin-theme
    ;;EWM
    ;;emacs-pgtk
    ;;emacs-ewm
