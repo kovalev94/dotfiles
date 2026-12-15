@@ -145,4 +145,4 @@
   ;; Запуск OpenCode по умолчанию при вызове M-x agent-shell
   (setq agent-shell-preferred-agent-config
         (agent-shell-opencode-make-agent-config))
-  (setq agent-shell-prefer-session-resume nil))
+  (setq agent-shell-session-restore-verbosity 'full))
