@@ -43,6 +43,10 @@
                    (number-sequence 0 9))
 
 
+         ;; cycle workspaces on the current monitor
+         ([?\s-,] . my-exwm-workspace-prev)
+         ([?\s-.] . my-exwm-workspace-next)
+
          ;; movement between windows
          ([s-left]  . my-exwm-windmove-left)
          ([s-down]  . my-exwm-windmove-down)

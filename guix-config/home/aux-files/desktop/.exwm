@@ -107,6 +107,32 @@ direction, continues to the adjacent workspace on another monitor."
 (defun my-exwm-windmove-up ()    (interactive) (my-exwm-windmove 'up))
 (defun my-exwm-windmove-down ()  (interactive) (my-exwm-windmove 'down))
 
+;; Cycling through the workspaces of the current monitor.
+(defun my-exwm-cycle-workspace (step)
+  "Switch STEP workspaces forward (or backward if negative) on this monitor.
+Only workspaces assigned to the monitor of the current workspace are
+considered; the cycle wraps around."
+  (let* ((monitor (frame-parameter (selected-frame) 'exwm-randr-monitor))
+         (frames (seq-filter
+                  (lambda (f)
+                    (equal monitor (frame-parameter f 'exwm-randr-monitor)))
+                  exwm-workspace--list))
+         (pos (seq-position frames exwm-workspace--current))
+         (n (length frames)))
+    (if (or (null pos) (< n 2))
+        (user-error "No other workspace on this monitor")
+      (exwm-workspace-switch (nth (mod (+ pos step) n) frames)))))
+
+(defun my-exwm-workspace-next ()
+  "Switch to the next workspace on the current monitor."
+  (interactive)
+  (my-exwm-cycle-workspace 1))
+
+(defun my-exwm-workspace-prev ()
+  "Switch to the previous workspace on the current monitor."
+  (interactive)
+  (my-exwm-cycle-workspace -1))
+
 (use-package exwm
   :config
 
