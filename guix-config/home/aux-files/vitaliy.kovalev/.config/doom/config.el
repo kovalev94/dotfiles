@@ -32,9 +32,7 @@
 ;; There are two ways to load a theme. Both assume the theme is installed and
 ;; available. You can either set `doom-theme' or manually load a theme with the
 ;; `load-theme' function. This is the default:
-
-(setq catppuccin-flavor 'macchiato)
-(setq doom-theme 'catppuccin)
+(setq doom-theme 'doom-dracula)
 
 ;; This determines the style of line numbers in effect. If set to `nil', line
 ;; numbers are disabled. For relative line numbers, set this to `relative'.
@@ -91,6 +89,8 @@
 
 (set-frame-parameter nil 'alpha-background 75)
 (add-to-list 'default-frame-alist '(alpha-background . 75))
+
+(setq doom-dracula-brighter-comments t)
 
 (defun toggle-background-transparency ()
   "Toggle background transparency of the current Emacs frame."
