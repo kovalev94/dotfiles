@@ -90,8 +90,6 @@
 (set-frame-parameter nil 'alpha-background 75)
 (add-to-list 'default-frame-alist '(alpha-background . 75))
 
-(setq doom-dracula-brighter-comments t)
-
 (defun toggle-background-transparency ()
   "Toggle background transparency of the current Emacs frame."
   (interactive)
