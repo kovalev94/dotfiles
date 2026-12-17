@@ -1,4 +1,42 @@
 (use-package move-border)
+
+;; Resizing windows by moving a border.
+;; `move-border' decides only between "enlarge" and "shrink", and
+;; `enlarge-window' always takes space from the neighbour on the right/bottom.
+;; For a window in the middle of three that makes left/right (up/down)
+;; inverted.  Here we move one concrete border in the requested direction.
+(defun my-move-border (dir arg)
+  "Move a border of the selected window in direction DIR by ARG cells.
+DIR is one of `left', `right', `up', `down'.  The border moved is the
+left (top) one if the window has a neighbour there, otherwise the right
+(bottom) one, so the border always moves exactly in the DIR direction."
+  (let* ((horizontal (memq dir '(left right)))
+         (delta (if (memq dir '(left up)) (- arg) arg))
+         (before (window-in-direction (if horizontal 'left 'up))))
+    (if before
+        ;; Our left/top border is the right/bottom edge of the neighbour.
+        (adjust-window-trailing-edge before delta horizontal)
+      (adjust-window-trailing-edge (selected-window) delta horizontal))))
+
+(defun my-move-border-left (&optional arg)
+  "Move window border left by ARG (default 3) columns."
+  (interactive "P")
+  (my-move-border 'left (if arg (prefix-numeric-value arg) 3)))
+
+(defun my-move-border-right (&optional arg)
+  "Move window border right by ARG (default 3) columns."
+  (interactive "P")
+  (my-move-border 'right (if arg (prefix-numeric-value arg) 3)))
+
+(defun my-move-border-up (&optional arg)
+  "Move window border up by ARG (default 3) lines."
+  (interactive "P")
+  (my-move-border 'up (if arg (prefix-numeric-value arg) 3)))
+
+(defun my-move-border-down (&optional arg)
+  "Move window border down by ARG (default 3) lines."
+  (interactive "P")
+  (my-move-border 'down (if arg (prefix-numeric-value arg) 3)))
 (use-package exwm-modeline
   :after (exwm))
 
