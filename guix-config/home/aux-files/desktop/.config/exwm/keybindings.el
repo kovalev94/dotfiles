@@ -73,14 +73,14 @@
          ([?\s-L] . +evil/window-move-right)
 
          ;; resizing frames and floating clients
-         ([?\s-\C-h]   .  move-border-left)
-         ([?\s-\C-j]   .   move-border-down)
-         ([?\s-\C-k]   .   move-border-up)
-         ([?\s-\C-l]   .  move-border-right)
-         ([s-C-left]   .  move-border-left)
-         ([s-C-down]   .   move-border-down)
-         ([s-C-up]   .   move-border-up)
-         ([s-C-right]   .  move-border-right)
+         ([?\s-\C-h]   . my-move-border-left)
+         ([?\s-\C-j]   . my-move-border-down)
+         ([?\s-\C-k]   . my-move-border-up)
+         ([?\s-\C-l]   . my-move-border-right)
+         ([s-C-left]   . my-move-border-left)
+         ([s-C-down]   . my-move-border-down)
+         ([s-C-up]   . my-move-border-up)
+         ([s-C-right]   . my-move-border-right)
 
          ([?\s-i]   .  exwm-input-release-keyboard)
          ([s-escape]   .  exwm-input-grab-keyboard)
