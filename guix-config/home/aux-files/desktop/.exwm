@@ -15,6 +15,124 @@
   (select-window (split-window-below))
   (switch-to-buffer "*doom*"))
 
+;; Window navigation across monitors.
+;; Every EXWM workspace is a frame; the visible workspaces (one per monitor)
+;; are the "active" ones.  `windmove' only moves inside the current frame, so
+;; when there is no window in the requested direction we jump to the adjacent
+;; active workspace on another monitor.
+(defun my-exwm--frame-rect (frame)
+  "Return screen rectangle of workspace FRAME as (X Y WIDTH HEIGHT)."
+  (let ((g (exwm-workspace--get-geometry frame)))
+    (list (slot-value g 'x) (slot-value g 'y)
+          (slot-value g 'width) (slot-value g 'height))))
+
+(defun my-exwm--window-rect (window)
+  "Return screen rectangle of WINDOW as (LEFT TOP RIGHT BOTTOM)."
+  (let* ((origin (my-exwm--frame-rect (window-frame window)))
+         (edges (window-pixel-edges window))
+         (ox (nth 0 origin))
+         (oy (nth 1 origin)))
+    (list (+ ox (nth 0 edges)) (+ oy (nth 1 edges))
+          (+ ox (nth 2 edges)) (+ oy (nth 3 edges)))))
+
+(defun my-exwm--rect-distance (rect x y)
+  "Distance from point (X, Y) to RECT given as (LEFT TOP RIGHT BOTTOM)."
+  (let ((dx (max (- (nth 0 rect) x) 0 (- x (nth 2 rect))))
+        (dy (max (- (nth 1 rect) y) 0 (- y (nth 3 rect)))))
+    (+ (* dx dx) (* dy dy))))
+
+(defun my-exwm--adjacent-frame (dir x y)
+  "Return the active workspace frame next to the current one in DIR.
+X and Y are the screen coordinates of the point we leave from."
+  (let ((cur (my-exwm--frame-rect (selected-frame)))
+        best best-score)
+    (dolist (frame exwm-workspace--list)
+      (when (and (not (eq frame (selected-frame)))
+                 (exwm-workspace--active-p frame))
+        (let* ((r (my-exwm--frame-rect frame))
+               (cx (+ (nth 0 r) (/ (nth 2 r) 2)))
+               (cy (+ (nth 1 r) (/ (nth 3 r) 2)))
+               (ccx (+ (nth 0 cur) (/ (nth 2 cur) 2)))
+               (ccy (+ (nth 1 cur) (/ (nth 3 cur) 2)))
+               (ok (pcase dir
+                     ('left  (< cx ccx))
+                     ('right (> cx ccx))
+                     ('up    (< cy ccy))
+                     ('down  (> cy ccy))))
+               (score (my-exwm--rect-distance
+                       (list (nth 0 r) (nth 1 r)
+                             (+ (nth 0 r) (nth 2 r)) (+ (nth 1 r) (nth 3 r)))
+                       x y)))
+          (when (and ok (or (null best-score) (< score best-score)))
+            (setq best frame best-score score)))))
+    best))
+
+(defun my-exwm--entry-window (frame dir x y)
+  "Return the window of FRAME to enter when moving in DIR from point (X, Y)."
+  (let* ((r (my-exwm--frame-rect frame))
+         ;; Pretend we are at the near edge of FRAME.
+         (px (pcase dir
+               ('right (nth 0 r))
+               ('left  (+ (nth 0 r) (nth 2 r)))
+               (_ x)))
+         (py (pcase dir
+               ('down (nth 1 r))
+               ('up   (+ (nth 1 r) (nth 3 r)))
+               (_ y)))
+         best best-score)
+    (dolist (w (window-list frame 'no-minibuf))
+      (let ((score (my-exwm--rect-distance (my-exwm--window-rect w) px py)))
+        (when (or (null best-score) (< score best-score))
+          (setq best w best-score score))))
+    (or best (frame-selected-window frame))))
+
+(defun my-exwm-windmove (dir)
+  "Select the window in direction DIR (left/right/up/down).
+Works inside the current workspace and, when there is no window left in that
+direction, continues to the adjacent workspace on another monitor."
+  (if (windmove-find-other-window dir)
+      (windmove-do-window-select dir)
+    (let* ((rect (my-exwm--window-rect (selected-window)))
+           (x (/ (+ (nth 0 rect) (nth 2 rect)) 2))
+           (y (/ (+ (nth 1 rect) (nth 3 rect)) 2))
+           (frame (my-exwm--adjacent-frame dir x y)))
+      (if (not frame)
+          (user-error "No window or monitor %s" dir)
+        (let ((win (my-exwm--entry-window frame dir x y)))
+          (exwm-workspace-switch frame)
+          (select-window win))))))
+
+(defun my-exwm-windmove-left ()  (interactive) (my-exwm-windmove 'left))
+(defun my-exwm-windmove-right () (interactive) (my-exwm-windmove 'right))
+(defun my-exwm-windmove-up ()    (interactive) (my-exwm-windmove 'up))
+(defun my-exwm-windmove-down ()  (interactive) (my-exwm-windmove 'down))
+
+;; Cycling through the workspaces of the current monitor.
+(defun my-exwm-cycle-workspace (step)
+  "Switch STEP workspaces forward (or backward if negative) on this monitor.
+Only workspaces assigned to the monitor of the current workspace are
+considered; the cycle wraps around."
+  (let* ((monitor (frame-parameter (selected-frame) 'exwm-randr-monitor))
+         (frames (seq-filter
+                  (lambda (f)
+                    (equal monitor (frame-parameter f 'exwm-randr-monitor)))
+                  exwm-workspace--list))
+         (pos (seq-position frames exwm-workspace--current))
+         (n (length frames)))
+    (if (or (null pos) (< n 2))
+        (user-error "No other workspace on this monitor")
+      (exwm-workspace-switch (nth (mod (+ pos step) n) frames)))))
+
+(defun my-exwm-workspace-next ()
+  "Switch to the next workspace on the current monitor."
+  (interactive)
+  (my-exwm-cycle-workspace 1))
+
+(defun my-exwm-workspace-prev ()
+  "Switch to the previous workspace on the current monitor."
+  (interactive)
+  (my-exwm-cycle-workspace -1))
+
 (use-package exwm
   :config
 
