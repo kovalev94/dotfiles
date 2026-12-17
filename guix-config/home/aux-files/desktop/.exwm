@@ -1,3 +1,7 @@
+;; `windmove-find-other-window' and `windmove-do-window-select' are not
+;; autoloaded (unlike `windmove-left' etc.), so load the library explicitly.
+(require 'windmove)
+
 (use-package move-border)
 
 ;; Resizing the selected window with the keyboard.
