@@ -141,6 +141,19 @@ considered; the cycle wraps around."
   (setq exwm-workspace-show-all-buffers t)
   (setq exwm-layout-show-all-buffers t)
 
+  ;; Browsers always start in char-mode: all keys go straight to the browser,
+  ;; except the global `exwm-input-global-keys' (they are still grabbed in
+  ;; char-mode).  The class name is matched case-insensitively, one pattern
+  ;; covers Firefox, Google Chrome and Chromium.
+  (add-to-list 'exwm-manage-configurations
+               '((let ((case-fold-search t))
+                   (and (stringp exwm-class-name)
+                        (string-match-p
+                         "\\`\\(?:firefox\\|google-chrome\\|chromium\\)"
+                         exwm-class-name)))
+                 char-mode t)
+               t)
+
   (add-hook 'exwm-init-hook #'exwm-modeline-mode)
   ;; Maybe move to :hooks?
   (add-hook 'exwm-update-class-hook
