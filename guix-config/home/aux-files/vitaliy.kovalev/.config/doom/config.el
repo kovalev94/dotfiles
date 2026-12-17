@@ -82,7 +82,8 @@
 ;; You can also try 'gd' (or 'C-c c d') to jump to their definition and see how
 ;; they are implemented.
 (with-eval-after-load 'vterm
-  (setq vterm-max-scrollback 100000))
+  (setq vterm-max-scrollback 100000)
+  (remove-hook 'vterm-mode-hook #'mode-line-invisible-mode))
 
 ;; Fix guix emacs pinned find path.
 (setopt find-program "find")
