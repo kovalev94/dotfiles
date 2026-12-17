@@ -1,22 +1,39 @@
 (use-package move-border)
 
-;; Resizing windows by moving a border.
-;; `move-border' decides only between "enlarge" and "shrink", and
-;; `enlarge-window' always takes space from the neighbour on the right/bottom.
-;; For a window in the middle of three that makes left/right (up/down)
-;; inverted.  Here we move one concrete border in the requested direction.
+;; Resizing the selected window with the keyboard.
+;; `move-border' only chooses between "enlarge" and "shrink", and
+;; `enlarge-window' always takes space from the neighbour on the right/bottom,
+;; so for a window in the middle of three the directions come out inverted.
+;; Here the rule depends only on the key and on the neighbours of the
+;; *selected* window, not on its position in the layout:
+;;   - there is a neighbour in direction DIR: the border of the selected window
+;;     facing DIR moves towards DIR (the window grows that way);
+;;   - there is no neighbour in direction DIR: the opposite border moves
+;;     towards DIR (the window shrinks from the other side).
+;; So the border always moves in the direction of the key.
 (defun my-move-border (dir arg)
-  "Move a border of the selected window in direction DIR by ARG cells.
-DIR is one of `left', `right', `up', `down'.  The border moved is the
-left (top) one if the window has a neighbour there, otherwise the right
-(bottom) one, so the border always moves exactly in the DIR direction."
+  "Resize the selected window by ARG cells, moving its border towards DIR.
+DIR is one of `left', `right', `up', `down'."
   (let* ((horizontal (memq dir '(left right)))
-         (delta (if (memq dir '(left up)) (- arg) arg))
-         (before (window-in-direction (if horizontal 'left 'up))))
-    (if before
-        ;; Our left/top border is the right/bottom edge of the neighbour.
-        (adjust-window-trailing-edge before delta horizontal)
-      (adjust-window-trailing-edge (selected-window) delta horizontal))))
+         (forward (memq dir '(right down)))
+         (delta (if forward arg (- arg)))
+         (opposite (pcase dir
+                     ('left 'right) ('right 'left) ('up 'down) ('down 'up)))
+         (ahead (window-in-direction dir))
+         (behind (window-in-direction opposite)))
+    (cond
+     ;; Grow: border facing DIR.  Our right/bottom border is our own trailing
+     ;; edge; our left/top border is the trailing edge of the neighbour.
+     ((and ahead forward)
+      (adjust-window-trailing-edge (selected-window) delta horizontal))
+     (ahead
+      (adjust-window-trailing-edge ahead delta horizontal))
+     ;; Shrink: the opposite border moves towards DIR.
+     ((and behind forward)
+      (adjust-window-trailing-edge behind delta horizontal))
+     (behind
+      (adjust-window-trailing-edge (selected-window) delta horizontal))
+     (t (user-error "No other window to resize against")))))
 
 (defun my-move-border-left (&optional arg)
   "Move window border left by ARG (default 3) columns."
