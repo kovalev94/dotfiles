@@ -63,14 +63,14 @@
          ([?\s-r] . delete-window)
 
          ;; moving windows
-         ([s-S-left] . +evil/window-move-left)
-         ([s-S-down]. +evil/window-move-down)
-         ([s-S-up] . +evil/window-move-up)
-         ([s-S-right] . +evil/window-move-right)
-         ([?\s-H] . +evil/window-move-left)
-         ([?\s-J] . +evil/window-move-down)
-         ([?\s-K] . +evil/window-move-up)
-         ([?\s-L] . +evil/window-move-right)
+         ([s-S-left] . my-exwm-window-move-left)
+         ([s-S-down]. my-exwm-window-move-down)
+         ([s-S-up] . my-exwm-window-move-up)
+         ([s-S-right] . my-exwm-window-move-right)
+         ([?\s-H] . my-exwm-window-move-left)
+         ([?\s-J] . my-exwm-window-move-down)
+         ([?\s-K] . my-exwm-window-move-up)
+         ([?\s-L] . my-exwm-window-move-right)
 
          ;; resizing frames and floating clients
          ([?\s-\C-h]   . my-move-border-left)
