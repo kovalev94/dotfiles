@@ -166,6 +166,43 @@ direction, continues to the adjacent workspace on another monitor."
 (defun my-exwm-windmove-up ()    (interactive) (my-exwm-windmove 'up))
 (defun my-exwm-windmove-down ()  (interactive) (my-exwm-windmove 'down))
 
+;; Moving windows across monitors.
+;; Same idea as `my-exwm-windmove': while there is a window in direction DIR
+;; the doom command `+evil/window-move-*' swaps with it; when there is none and
+;; another monitor lies in that direction, the buffer of the selected window is
+;; swapped with the buffer of the window we would enter on that monitor.  EXWM
+;; follows by itself (`exwm-layout--refresh' moves the X window to the new
+;; workspace), we only have to swap the buffers and follow the focus.
+(defun my-exwm-window-move (dir)
+  "Move the selected window in direction DIR (left/right/up/down).
+Works inside the current workspace and, when there is no window left in that
+direction, continues to the adjacent workspace on another monitor."
+  (let* ((rect (my-exwm--window-rect (selected-window)))
+         (x (/ (+ (nth 0 rect) (nth 2 rect)) 2))
+         (y (/ (+ (nth 1 rect) (nth 3 rect)) 2))
+         (frame (and (not (windmove-find-other-window dir))
+                     (my-exwm--adjacent-frame dir x y))))
+    (if (not frame)
+        (call-interactively
+         (pcase dir
+           ('left  #'+evil/window-move-left)
+           ('right #'+evil/window-move-right)
+           ('up    #'+evil/window-move-up)
+           ('down  #'+evil/window-move-down)))
+      (let* ((this (selected-window))
+             (that (my-exwm--entry-window frame dir x y))
+             (this-buf (window-buffer this))
+             (that-buf (window-buffer that)))
+        (set-window-buffer this that-buf)
+        (set-window-buffer that this-buf)
+        (exwm-workspace-switch frame)
+        (select-window that)))))
+
+(defun my-exwm-window-move-left ()  (interactive) (my-exwm-window-move 'left))
+(defun my-exwm-window-move-right () (interactive) (my-exwm-window-move 'right))
+(defun my-exwm-window-move-up ()    (interactive) (my-exwm-window-move 'up))
+(defun my-exwm-window-move-down ()  (interactive) (my-exwm-window-move 'down))
+
 ;; Cycling through the workspaces of the current monitor.
 (defun my-exwm-cycle-workspace (step)
   "Switch STEP workspaces forward (or backward if negative) on this monitor.
