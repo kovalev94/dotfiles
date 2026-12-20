@@ -11,6 +11,8 @@
                            8 "eDP-1"
                            9 "eDP-1"))
 (defun exwm-change-screen ()
-  (start-process
-   "xrandr" nil "xrandr" "--output" "eDP-1" "--auto"))
+  (interactive)
+  (start-process-shell-command
+   "screen-setup" nil
+   "xrandr" nil "xrandr" "--output" "eDP-1" "--auto && feh --no-fehbg --bg-scale ~/Pictures/natural-winter-illustration.jpg"))
 ;;; monitors.el ends here

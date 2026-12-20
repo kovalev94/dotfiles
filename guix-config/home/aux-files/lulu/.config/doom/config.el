@@ -82,7 +82,8 @@
 ;; You can also try 'gd' (or 'C-c c d') to jump to their definition and see how
 ;; they are implemented.
 (with-eval-after-load 'vterm
-  (setq vterm-max-scrollback 100000))
+  (setq vterm-max-scrollback 100000)
+  (remove-hook 'vterm-mode-hook #'mode-line-invisible-mode))
 
 ;; Fix guix emacs pinned find path.
 (setopt find-program "find")
@@ -156,21 +157,19 @@
         (cons '("\\*docker-" display-buffer-same-window)
               display-buffer-alist)))
 
-(use-package ewm
-  :config
-  (add-to-list 'doom-real-buffer-modes 'ewm-surface-mode)
-  (put 'ewm-surface-mode 'mode-class 'special)
-  (when (modulep! :editor evil)
-    (add-to-list 'evil-emacs-state-modes 'ewm-surface-mode)))
-
 ;; Opencode AI coding agent integration via agent-shell (ACP).
 ;; The opencode binary is installed from (guix-config packages ai);
 ;; authentication uses credentials from `opencode auth login'.
 ;; Start a session with M-x agent-shell-opencode-start-agent.
-(use-package agent-shell
+(use-package! agent-shell
   :ensure nil
   :commands (agent-shell agent-shell-opencode-start-agent)
+  :init
+  ;; Подключаем биндинги evil-collection конкретно для agent-shell
+  (with-eval-after-load 'evil-collection
+    (evil-collection-init '(agent-shell)))
   :config
-  ;; Make plain M-x agent-shell start an OpenCode session.
+  ;; Запуск OpenCode по умолчанию при вызове M-x agent-shell
   (setq agent-shell-preferred-agent-config
-        (agent-shell-opencode-make-agent-config)))
+        (agent-shell-opencode-make-agent-config))
+  (setq agent-shell-session-restore-verbosity 'full))
