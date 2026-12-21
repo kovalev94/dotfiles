@@ -41,6 +41,7 @@
 ;;;   - put the WireGuard private key to /etc/wireguard/private.key
 ;;;     (owner root, mode 0400);
 ;;;   - set the password for the user "bismark".
+(define lanadmin-username "bismark")
 
 (define galahad-system
   (operating-system
@@ -65,13 +66,19 @@
    (users
     (cons*
      (user-account
-      (name "bismark")
-      (comment "Bismark")
+      (name lanadmin-username)
+      (comment "Lan Administrator")
       (uid 1000)
       (group "users")
-      (home-directory "/home/bismark")
+      (home-directory (string-append "/home/" lanadmin-username))
       (supplementary-groups '("wheel" "netdev")))
      %base-user-accounts))
+
+   (sudoers-file
+    (plain-file "sudoers"
+                (string-append
+                 (plain-file-content %sudoers-specification)
+                 "\n" lanadmin-username " ALL=(root) NOPASSWD: /run/privileged/bin/passwd " lanadmin-username "\n")))
 
    (services
     (append
