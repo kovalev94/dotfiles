@@ -3,7 +3,7 @@ flush ruleset
 # Zones (interfaces):
 #   WAN        - wan
 #   MGMT       - mgmt        (VLAN 20, 192.168.110.0/27,   no DHCP, no internet)
-#   CAMERAS    - cameras     (VLAN 23, 192.168.110.32/28,  no internet)
+#   CAMERAS    - cameras     (VLAN 23, 192.168.110.32/28)
 #   WORK       - work        (VLAN 24, 192.168.111.0/25)
 #   PURCHASES  - purchases   (VLAN 26, 192.168.110.192/26)
 #   MANAGERS   - managers    (VLAN 27, 192.168.110.128/26, admin rights)
@@ -40,8 +40,6 @@ table inet filter {
     iifname "mgmt" udp dport 123 accept
     # Allow-Syslog:MGMT-INPUT
     iifname "mgmt" udp dport 55514 accept
-    # Allow-NodeExporter:CONTROLLER-INPUT
-    iifname "unifi_cntrl_vpn" ip saddr 10.10.113.1 tcp dport 9100 accept
   }
 
   chain forward {
@@ -56,12 +54,16 @@ table inet filter {
     # MANAGERS: internet, other VLANs, controller (old ADMINS forwardings)
     iifname "managers" oifname { "wan", "mgmt", "cameras", "work", "purchases", "unifi_cntrl_vpn" } accept
 
-    # Internet access (MGMT and CAMERAS have none)
-    iifname { "work", "purchases" } oifname "wan" accept
+    # Internet access
+    iifname { "work", "cameras", "purchases" } oifname "wan" accept
 
     # MGMT <-> CONTROLLER
     iifname "mgmt" oifname "unifi_cntrl_vpn" accept
     iifname "unifi_cntrl_vpn" oifname "mgmt" accept
+
+    # CAMERAS <-> CONTROLLER
+    iifname "cameras" oifname "unifi_cntrl_vpn" accept
+    iifname "unifi_cntrl_vpn" oifname "cameras" accept
   }
 
   # mtu_fix on WAN
