@@ -4,6 +4,8 @@
   #:use-module (gnu system shadow)
   #:use-module (gnu system file-systems)
   #:use-module (gnu system mapped-devices)
+  #:use-module (gnu bootloader)
+  #:use-module (gnu bootloader grub)
   #:use-module (gnu services)
   #:use-module (gnu services base)
   #:use-module (gnu services dns)
