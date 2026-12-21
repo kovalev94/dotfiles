@@ -125,7 +125,7 @@
                   (list
                    (network-address
                     (device "mgmt")
-                    (value "192.168.110.11/27"))
+                    (value "192.168.110.1/27"))
                    (network-address
                     (device "cameras")
                     (value "192.168.110.33/28"))
