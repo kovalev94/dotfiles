@@ -2,6 +2,7 @@
   #:use-module (guix gexp)
   #:use-module (gnu system)
   #:use-module (gnu system shadow)
+  #:use-module (gnu system linux-initrd)
   #:use-module (gnu system file-systems)
   #:use-module (gnu system mapped-devices)
   #:use-module (gnu bootloader)
