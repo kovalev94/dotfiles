@@ -13,6 +13,7 @@
   #:use-module (gnu services vpn)
   #:use-module (nongnu packages linux)
   #:use-module (guix-config channels)
+  #:use-module (guix-config keyboard)
   #:use-module (guix-config system operating-systems base)
   #:export (galahad-system))
 
@@ -47,6 +48,16 @@
    ;; IPv6 is completely disabled.
    (kernel-arguments
     (cons "ipv6.disable=1" %default-kernel-arguments))
+
+   (initrd-modules (cons* "raid1"
+                          (base-initrd-modules
+                           (operating-system-kernel this-operating-system))))
+
+   (bootloader
+     (bootloader-configuration
+       (bootloader grub-efi-bootloader)
+       (targets '("/boot/efi" "/boot/efi2"))
+       (keyboard-layout %my-kb-layout)))
 
    (users
     (cons*
@@ -211,32 +222,35 @@
                                      %distro-root-directory
                                      "/guix-config/system/aux-files/galahad/nftables/rules"))))))))
 
-   ;; No separate /home on this server.
    (mapped-devices
     (list
      (mapped-device
-      (source "Guix")
-      (targets (list "Guix-Root" "Guix-Swap"))
-      (type lvm-device-mapping))))
+      (source '("/dev/sda2" "/dev/sdb2"))
+      (target "/dev/md0")
+      (type raid-device-mapping))))
 
    (file-systems
-    (cons*
-     (file-system
-      (mount-point "/")
-      (device "/dev/mapper/Guix-Root")
-      (dependencies mapped-devices)
-      (type "ext4"))
-     (file-system
-      (mount-point "/boot/efi")
-      (device (file-system-label "EFI"))
-      (type "vfat"))
-     %base-file-systems))
+   (cons* (file-system
+            (mount-point "/")
+            (device (file-system-label "guix-root"))
+            (type "ext4")
+            (dependencies mapped-devices))
+          (file-system
+            (mount-point "/boot/efi")
+            (device (file-system-label "EFI1"))
+            (type "vfat")
+            (mount-may-fail? #t))
+          (file-system
+            (mount-point "/boot/efi2")
+            (device (file-system-label "EFI2"))
+            (type "vfat")
+            (mount-may-fail? #t))
+          %base-file-systems))
 
-   (swap-devices
-    (list
-     (swap-space
-      (target "/dev/mapper/Guix-Swap")
-      (dependencies mapped-devices))))))
+  (swap-devices
+   (list (swap-space
+          (target (file-system-label "guix-swap"))
+          (dependencies mapped-devices))))))
 
 
 galahad-system
