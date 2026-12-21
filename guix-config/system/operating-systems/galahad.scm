@@ -89,7 +89,7 @@
                     (arguments '((name . "wan"))))
                    ;; Rename and bring the trunk up, the VLANs need it.
                    (network-link
-                    (name "eno2")
+                    (name "ens1f0")
                     (arguments '((name . "lan")
                                  (up . #t))))
                    ;; A link with TYPE is created: (link-add "mgmt" "vlan"
@@ -118,7 +118,7 @@
                   (list
                    (network-address
                     (device "mgmt")
-                    (value "192.168.110.1/27"))
+                    (value "192.168.110.11/27"))
                    (network-address
                     (device "cameras")
                     (value "192.168.110.33/28"))
@@ -178,7 +178,8 @@
                        "--dhcp-range=interface:cameras,192.168.110.34,192.168.110.46,255.255.255.240,12h"
                        "--dhcp-range=interface:work,192.168.111.2,192.168.111.126,255.255.255.128,12h"
                        "--dhcp-range=interface:purchases,192.168.110.194,192.168.110.254,255.255.255.192,12h"
-                       "--dhcp-range=interface:managers,192.168.110.130,192.168.110.190,255.255.255.192,12h"))))
+                       "--dhcp-range=interface:managers,192.168.110.130,192.168.110.190,255.255.255.192,12h"
+                       "--dhcp-host=5c:c5:63:69:31:af,192.168.110.43,intercom-panel"))))
 
       (service wireguard-service-type
                (wireguard-configuration
