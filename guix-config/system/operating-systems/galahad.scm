@@ -200,7 +200,7 @@
                  (list
                   (wireguard-peer
                    (name "unifi-controller")
-                   (public-key "rKUcd4eKCXDfa+FIpsJIL6KyDAYk2Q2wvbRXV/QEpTQ=")
+                   (public-key "M09tPjhrtwY5ClqKgory7V9LLRf3JIFWR02Oo9P+nk4=")
                    (endpoint "176.126.103.60:51833")
                    (allowed-ips '("10.10.113.0/29"
                                   "10.10.113.16/28"
