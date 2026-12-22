@@ -2,6 +2,7 @@
 
 ENABLE_PICOM=true
 TOUCHPAD_DEV_NAME="GXTP7863:00 27C6:01E0 Touchpad"
+TOUCHSCREEN_DEV_NAME="GXTP738X:00 27C6:0114"
 
 [ -f /etc/xprofile ] && . /etc/xprofile
 [ -f ~/.xprofile ] && . ~/.xprofile
@@ -10,6 +11,7 @@ TOUCHPAD_DEV_NAME="GXTP7863:00 27C6:01E0 Touchpad"
 xinput set-prop "$TOUCHPAD_DEV_NAME" "libinput Tapping Enabled" 1
 xinput set-prop "$TOUCHPAD_DEV_NAME" "libinput Natural Scrolling Enabled" 1
 xinput set-prop "$TOUCHPAD_DEV_NAME" "libinput Click Method Enabled" 0 1
+xinput set-prop "$TOUCHSCREEN_DEV_NAME" "Device Enabled" 0
 
 #turn on picom
 if $ENABLE_PICOM; then
