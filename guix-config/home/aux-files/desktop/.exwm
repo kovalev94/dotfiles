@@ -382,6 +382,36 @@ considered; the cycle wraps around."
 
   (add-hook 'minibuffer-exit-hook #'my/exwm-sync-focus-after-minibuffer-h)
 
-  ;; Do not forget to enable EXWM after configuring all hooks and variables.
+  ;; Запоминаем исходный воркспейс X-окон, затронутых при листании превью,
+  ;; и возвращаем их домой при выходе из минибуфера, если они не были выбраны.
+  (defvar my/exwm-preview-original-frames nil
+    "Alist вида (буфер . исходный-фрейм) до начала предпросмотра.")
+
+  (defadvice! my/exwm-record-original-workspace-a (orig-fun &rest args)
+    :before #'exwm-workspace-move-window
+    (when (active-minibuffer-window)
+      (let* ((id (nth 1 args))
+             (buf (exwm--id->buffer id)))
+        (when (and (buffer-live-p buf)
+                   (not (assq buf my/exwm-preview-original-frames)))
+          (with-current-buffer buf
+            (push (cons buf exwm--frame) my/exwm-preview-original-frames))))))
+
+  (defun my/exwm-restore-previewed-workspaces-h ()
+    (let ((final-buf (window-buffer (selected-window))))
+      (dolist (pair my/exwm-preview-original-frames)
+        (let ((buf (car pair))
+              (orig-frame (cdr pair)))
+          ;; Возвращаем окно на старый воркспейс, если это не тот буфер, который ты в итоге открыл
+          (when (and (buffer-live-p buf)
+                     (frame-live-p orig-frame)
+                     (not (eq buf final-buf)))
+            (with-current-buffer buf
+              (exwm-workspace-move-window orig-frame exwm--id))))))
+    (setq my/exwm-preview-original-frames nil))
+
+  (add-hook 'minibuffer-exit-hook #'my/exwm-restore-previewed-workspaces-h)
+
+
   ;; EXWM will start when the Emacs frame is ready.
   (exwm-wm-mode))
