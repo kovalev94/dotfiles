@@ -368,7 +368,19 @@ considered; the cycle wraps around."
 
   ;; You can hide the minibuffer and echo area when they're not used, by
   ;; uncommenting the following line.
-                                        ;(setq exwm-workspace-minibuffer-position 'bottom)
+  ;;(setq exwm-workspace-minibuffer-position 'bottom)
+
+  ;; Prevent EXWM X windows from stealing focus while minibuffer is active
+  (defadvice! my/exwm-ignore-focus-in-minibuffer-a (orig-fun &rest args)
+    :around #'exwm-input--update-focus
+    (unless (active-minibuffer-window)
+      (apply orig-fun args)))
+
+  (defun my/exwm-sync-focus-after-minibuffer-h ()
+    (setq exwm-input--update-focus-window (selected-window))
+    (exwm-input--update-focus-defer))
+
+  (add-hook 'minibuffer-exit-hook #'my/exwm-sync-focus-after-minibuffer-h)
 
   ;; Do not forget to enable EXWM after configuring all hooks and variables.
   ;; EXWM will start when the Emacs frame is ready.
