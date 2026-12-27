@@ -7,7 +7,8 @@
       "npm": "@ai-sdk/openai-compatible",
       "name": "AITUNNEL",
       "options": {
-        "baseURL": "https://api.aitunnel.ru/v1"
+        "baseURL": "https://api.aitunnel.ru/v1",
+        "setCacheKey": true
       },
       "models": {
         "gpt-6.1-sol": {
@@ -26,6 +27,9 @@
         },
         "claude-sonnet-5.5": {
           "name": "Claude Sonnet 5.5",
+          "options": {
+            "cacheFormat": "anthropic"
+          },
           "limit": {
             "context": 1000000,
             "output": 128000
