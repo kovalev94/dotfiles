@@ -96,7 +96,8 @@
                    ;; ((name . "wan1")) is (link-set "eno1" #:name "wan1").
                    (network-link
                     (name "eno1")
-                    (arguments '((name . "wan1"))))
+                    (arguments '((name . "wan1")))
+                    (mac-address "f0:a7:31:bd:a7:7d"))
                    (network-link
                     (name "eno2")
                     (arguments '((name . "wan2"))))
