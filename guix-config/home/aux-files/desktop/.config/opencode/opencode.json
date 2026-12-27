@@ -25,8 +25,8 @@
             "output": 128000
           }
         },
-        "claude-sonnet-5.5": {
-          "name": "Claude Sonnet 5.5",
+        "claude-cached": {
+          "name": "Claude Sonnet 5.5 (Cached 1h)",
           "options": {
             "cacheFormat": "anthropic"
           },
@@ -64,7 +64,7 @@
       "model": "aitunnel/gpt-6.1-terra"
     },
     "build": {
-      "model": "aitunnel/claude-sonnet-5.5"
+      "model": "aitunnel/claude-cached"
     },
     "general": {
       "model": "aitunnel/gpt-6.1-sol"
