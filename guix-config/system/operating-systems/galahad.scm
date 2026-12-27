@@ -17,6 +17,7 @@
   #:use-module (nongnu packages linux)
   #:use-module (guix-config channels)
   #:use-module (guix-config keyboard)
+  #:use-module (guix-config system service-sets unifi-contoller)
   #:use-module (guix-config system operating-systems base)
   #:export (galahad-system))
 
@@ -229,6 +230,8 @@
       ;; The router must forward packets.
       (simple-service 'galahad-sysctl sysctl-service-type
                       '(("net.ipv4.ip_forward" . "1"))))
+
+     %unifi-controller-services
 
      (modify-services (operating-system-user-services %my-base-system)
                       (delete network-manager-service-type)
