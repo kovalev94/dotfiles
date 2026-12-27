@@ -7,33 +7,15 @@
   #:use-module (gnu services base)
   #:use-module (gnu services dbus)
   #:use-module (gnu services cups)
-  #:use-module (gnu services containers)
   #:use-module (gnu services virtualization)
   #:use-module (gnu system)
   #:use-module (gnu system pam)
-  #:use-module (gnu system accounts)
   #:use-module (gnu system privilege)
   #:use-module (nongnu system linux-initrd)
   #:use-module (guix-config packages)
   #:use-module (guix-config packages telephony)
   #:use-module (guix-config system operating-systems base)
   #:export (%my-desktop-system))
-
-
-(define (users->podman-subids users)
-  (let ((cgroup-users
-         (filter
-          (lambda (u)
-            (member "cgroup"
-                    (user-account-supplementary-groups u)))
-          users)))
-    (map (lambda (user index)
-           (subid-range
-            (name (user-account-name user))
-            (start (+ 100000 (* index 65536)))
-            (count 65536)))
-         cgroup-users
-         (iota (length cgroup-users)))))
 
 
 (define %my-desktop-system
@@ -72,14 +54,6 @@
       (service qemu-binfmt-service-type
                (qemu-binfmt-configuration
                 (platforms (lookup-qemu-platforms "arm" "aarch64"))))
-      (service rootless-podman-service-type
-               (rootless-podman-configuration
-                (subuids
-                 (users->podman-subids
-                  (operating-system-users this-operating-system)))
-                (subgids
-                 (users->podman-subids
-                  (operating-system-users this-operating-system)))))
       (service cups-service-type
                (cups-configuration
                 (web-interface? #t))))

@@ -10,6 +10,7 @@
   #:use-module (gnu services avahi)
   #:use-module (gnu services desktop)
   #:use-module (gnu services networking)
+  #:use-module (gnu services containers)
   #:use-module (gnu system)
   #:use-module (gnu system pam)
   #:use-module (gnu system shadow)
@@ -24,6 +25,22 @@
   #:use-module (guix-config keyboard)
   #:use-module (srfi srfi-1)
   #:export (%my-base-system))
+
+
+(define (users->podman-subids users)
+  (let ((cgroup-users
+         (filter
+          (lambda (u)
+            (member "cgroup"
+                    (user-account-supplementary-groups u)))
+          users)))
+    (map (lambda (user index)
+           (subid-range
+            (name (user-account-name user))
+            (start (+ 100000 (* index 65536)))
+            (count 65536)))
+         cgroup-users
+         (iota (length cgroup-users)))))
 
 
 (define %my-base-system
@@ -56,6 +73,14 @@
    (services
     (append
      (list
+      (service rootless-podman-service-type
+               (rootless-podman-configuration
+                (subuids
+                 (users->podman-subids
+                  (operating-system-users this-operating-system)))
+                (subgids
+                 (users->podman-subids
+                  (operating-system-users this-operating-system)))))
       (service bluetooth-service-type)
       (service nftables-service-type)
       (service openssh-service-type))
