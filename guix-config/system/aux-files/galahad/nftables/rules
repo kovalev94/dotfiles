@@ -1,7 +1,7 @@
 flush ruleset
 
 # Zones (interfaces):
-#   WAN        - wan
+#   WAN        - wan1, wan2
 #   MGMT       - mgmt        (VLAN 20, 192.168.110.0/27,   no DHCP, no internet)
 #   CAMERAS    - cameras     (VLAN 23, 192.168.110.32/28)
 #   WORK       - work        (VLAN 24, 192.168.111.0/25)
@@ -20,14 +20,14 @@ table inet filter {
     iifname "lo" accept
 
     # Synflood protection (WAN only)
-    iifname "wan" tcp flags & (fin|syn|rst|ack) == syn limit rate over 25/second burst 50 packets drop
+    iifname { "wan1", "wan2" } tcp flags & (fin|syn|rst|ack) == syn limit rate over 25/second burst 50 packets drop
 
     # Allow-Ping:ANY-INPUT
     ip protocol icmp accept
     # Allow-SSH:ANY-INPUT
     tcp dport 57655 accept
     # Allow-Wireguard:WAN-INPUT
-    iifname "wan" udp dport 51833 accept
+    iifname { "wan1", "wan2" } udp dport 51833 accept
 
     # MANAGERS: everything the old ADMINS zone could do
     iifname "managers" accept
@@ -52,10 +52,10 @@ table inet filter {
     meta l4proto { tcp, udp } th dport 53 drop
 
     # MANAGERS: internet, other VLANs, controller (old ADMINS forwardings)
-    iifname "managers" oifname { "wan", "mgmt", "cameras", "work", "purchases", "unifi_cntrl_vpn" } accept
+    iifname "managers" oifname { "wan1", "wan2", "mgmt", "cameras", "work", "purchases", "unifi_cntrl_vpn" } accept
 
     # Internet access
-    iifname { "work", "cameras", "purchases" } oifname "wan" accept
+    iifname { "work", "cameras", "purchases" } oifname { "wan1", "wan2" } accept
 
     # MGMT <-> CONTROLLER
     iifname "mgmt" oifname "unifi_cntrl_vpn" accept
@@ -70,8 +70,8 @@ table inet filter {
   chain mss_clamp {
     type filter hook forward priority -150; policy accept;
 
-    oifname "wan" tcp flags & (syn|rst) == syn tcp option maxseg size set rt mtu
-    iifname "wan" tcp flags & (syn|rst) == syn tcp option maxseg size set rt mtu
+    oifname { "wan1", "wan2" } tcp flags & (syn|rst) == syn tcp option maxseg size set rt mtu
+    iifname { "wan1", "wan2" } tcp flags & (syn|rst) == syn tcp option maxseg size set rt mtu
   }
 }
 
@@ -79,6 +79,6 @@ table ip nat {
   chain postrouting {
     type nat hook postrouting priority 100; policy accept;
 
-    oifname "wan" masquerade
+    oifname { "wan1", "wan2" } masquerade
   }
 }

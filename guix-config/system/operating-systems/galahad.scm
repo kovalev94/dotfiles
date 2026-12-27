@@ -24,9 +24,11 @@
 ;;; Router/firewall/DHCP/DNS server (HP ProLiant DL20 Gen10),
 ;;; replacement of the MikroTik/OpenWrt router.
 ;;;
-;;; Ports: eno1 -> wan (DHCP from the provider), eno2 -> lan (VLAN trunk).
-;;; Correct "eno1"/"eno2" in the static-networking below if the real
-;;; names differ.
+;;; Ports: eno1 -> wan1, eno2 -> wan2 (DHCP from the providers),
+;;; ens1f0 -> sfp0 and ens1f1 -> sfp1 (both enslaved to the bridge br0,
+;;; VLAN trunk).  All VLAN interfaces are created on top of br0.
+;;; Correct the names in the static-networking below if the real
+;;; ones differ.
 ;;;
 ;;; Networks (VLAN id, subnet, router address):
 ;;;   mgmt      20  192.168.110.0/27    192.168.110.1    no DHCP, no internet
@@ -90,37 +92,53 @@
                   (list
                    ;; A link without TYPE is an existing interface: it is
                    ;; found by NAME and changed by link-set with ARGUMENTS.
-                   ;; ((name . "wan")) is (link-set "eno1" #:name "wan").
+                   ;; ((name . "wan1")) is (link-set "eno1" #:name "wan1").
                    (network-link
                     (name "eno1")
-                    (arguments '((name . "wan"))))
-                   ;; Rename and bring the trunk up, the VLANs need it.
+                    (arguments '((name . "wan1"))))
+                   (network-link
+                    (name "eno2")
+                    (arguments '((name . "wan2"))))
+                   ;; The bridge must exist before ports are enslaved to it.
+                   ;; (link-add "br0" "bridge") + link-set up.
+                   (network-link
+                    (name "br0")
+                    (type 'bridge)
+                    (arguments '()))
+                   ;; Rename SFP ports, enslave them to br0 and bring up:
+                   ;; (link-set "ens1f0" #:name "sfp0" #:master "br0" #:up #t).
                    (network-link
                     (name "ens1f0")
-                    (arguments '((name . "lan")
+                    (arguments '((name . "sfp0")
+                                 (master . "br0")
+                                 (up . #t))))
+                   (network-link
+                    (name "ens1f1")
+                    (arguments '((name . "sfp1")
+                                 (master . "br0")
                                  (up . #t))))
                    ;; A link with TYPE is created: (link-add "mgmt" "vlan"
-                   ;; #:type-args '((id . 20) (link . "lan"))).
+                   ;; #:type-args '((id . 20) (link . "br0"))).
                    (network-link
                     (name "mgmt")
                     (type 'vlan)
-                    (arguments '((id . 20) (link . "lan"))))
+                    (arguments '((id . 20) (link . "br0"))))
                    (network-link
                     (name "cameras")
                     (type 'vlan)
-                    (arguments '((id . 23) (link . "lan"))))
+                    (arguments '((id . 23) (link . "br0"))))
                    (network-link
                     (name "work")
                     (type 'vlan)
-                    (arguments '((id . 24) (link . "lan"))))
+                    (arguments '((id . 24) (link . "br0"))))
                    (network-link
                     (name "purchases")
                     (type 'vlan)
-                    (arguments '((id . 26) (link . "lan"))))
+                    (arguments '((id . 26) (link . "br0"))))
                    (network-link
                     (name "managers")
                     (type 'vlan)
-                    (arguments '((id . 27) (link . "lan"))))))
+                    (arguments '((id . 27) (link . "br0"))))))
                  (addresses
                   (list
                    (network-address
@@ -141,10 +159,10 @@
                  ;; The router resolves names through its own dnsmasq.
                  (name-servers '("127.0.0.1")))))
 
-      ;; DHCP client only for wan; resolv.conf is managed by static-networking.
+      ;; DHCP client only for wan1 and wan2; resolv.conf is managed by static-networking.
       (service dhcpcd-service-type
                (dhcpcd-configuration
-                (interfaces '("wan"))
+                (interfaces '("wan1" "wan2"))
                 (no-hook '("resolv.conf"))
                 (extra-content "ipv4only")
                 (shepherd-provision '(dhcpcd-wan))
