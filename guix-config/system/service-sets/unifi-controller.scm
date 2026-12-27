@@ -47,6 +47,7 @@
    (image %mongo-image)
    (network "unifi")
    (respawn? #t)
+   (log-file "/var/log/unifi-db.log")
    ;; The official entrypoint adds --auth by itself when
    ;; MONGO_INITDB_ROOT_USERNAME is set.
    (command '("mongod" "--wiredTigerCacheSizeGB" "0.5"))
@@ -77,6 +78,7 @@
    (image %unifi-image)
    (network "unifi")
    (respawn? #t)
+   (log-file "/var/log/unifi-network-application.log")
    (requirement '(unifi-db))
    (environment
     `(("TZ" . "Asia/Novosibirsk")
