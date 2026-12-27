@@ -17,7 +17,7 @@
   #:use-module (nongnu packages linux)
   #:use-module (guix-config channels)
   #:use-module (guix-config keyboard)
-  #:use-module (guix-config system service-sets unifi-contoller)
+  #:use-module (guix-config system service-sets unifi-controller)
   #:use-module (guix-config system operating-systems base)
   #:export (galahad-system))
 
