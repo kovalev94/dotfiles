@@ -176,10 +176,11 @@
 
 ;;; Modeline: telephone-line (замена doom-modeline).
 ;;; Раскладка повторяет doom-modeline 'main' с настройками модуля
-;;; :ui modeline (modules/ui/modeline/config.el): без github, mu4e,
-;;; persp-name, minor-modes и иконки major-mode; check — простой;
-;;; имя буфера — относительно корня проекта (relative-from-project);
-;;; кодировка/eol — только не-дефолтные.
+;;; :ui modeline (modules/ui/modeline/config.el). Сегменты, которые Doom
+;;; отключал (github, mu4e, persp-name, minor-modes), добавлены как условные —
+;;; показываются только когда соответствующий режим/данные активны.
+;;; Имя буфера — относительно корня проекта (relative-from-project);
+;;; кодировка/eol — только не-дефолтные; иконка файла/режима — nerd-icons.
 ;;; Переходы между блоками — градиент (`telephone-line-gradient`).
 ;;; EXWM-воркспейсы, батарея, время и прочее приходят через
 ;;; `global-mode-string` (`exwm-modeline-mode`, `display-battery-mode`,
@@ -312,6 +313,68 @@
     (let ((s (string-trim (format-mode-line mode-line-process))))
       (unless (string-empty-p s) (concat " " s " "))))
 
+  ;; minor-modes: активные минорные режимы (лайтеры) — условно.
+  (telephone-line-defsegment* my/tl-minor-modes ()
+    (when (boundp 'mode-line-minor-modes)
+      (let ((s (string-trim (format-mode-line mode-line-minor-modes))))
+        (unless (string-empty-p s) (concat " " s " ")))))
+
+  ;; persp-name: текущий воркспейс/перспектива (persp-mode) — условно.
+  (telephone-line-defsegment* my/tl-persp-name ()
+    (when (and (bound-and-true-p persp-mode)
+               (fboundp 'safe-persp-name)
+               (fboundp 'get-current-persp))
+      (let ((name (safe-persp-name (get-current-persp))))
+        (unless (and (boundp 'persp-nil-name) (string= persp-nil-name name))
+          (concat " " name " ")))))
+
+  ;; mu4e: число непрочитанных писем — условно.
+  (telephone-line-defsegment* my/tl-mu4e ()
+    (let ((n (cond ((and (bound-and-true-p mu4e-alert-mode-line)
+                         (numberp mu4e-alert-mode-line))
+                    mu4e-alert-mode-line)
+                   ((and (bound-and-true-p mu4e-modeline-mode)
+                         (fboundp 'mu4e-bookmark-favorite))
+                    (plist-get (mu4e-bookmark-favorite) :unread)))))
+      (when (and n (> n 0))
+        (concat " " (if (> n 99) "99+" (number-to-string n)) " "))))
+
+  ;; github: число непрочитанных уведомлений (нужны `async' и `ghub').
+  (defvar my/tl-github-number nil
+    "Число непрочитанных уведомлений GitHub (nil — ещё не получено).")
+  (defun my/tl-github-fetch (&rest _)
+    "Асинхронно обновить `my/tl-github-number'."
+    (when (and (require 'async nil t) (require 'ghub nil t))
+      (async-start
+       `(lambda ()
+          ,(async-inject-variables "\\`\\(load-path\\|auth-sources\\)\\'")
+          (when (require 'ghub nil t)
+            (with-timeout (10)
+              (ignore-errors
+                (let* ((host (alist-get 'github ghub-default-host-alist))
+                       (username (and host (ghub--username host)))
+                       (token (and username
+                                   (or (ghub--token host username 'forge t)
+                                       (ghub--token host username 'ghub t)))))
+                  (when (and host username token)
+                    (ghub-get "/notifications" '((notifications . t))
+                              :host host :username username :auth token
+                              :unpaginate t :noerror t)))))))
+       (lambda (result) (setq my/tl-github-number (length result))))))
+  (run-with-idle-timer 30 600 #'my/tl-github-fetch)
+
+  (telephone-line-defsegment* my/tl-github ()
+    (when (numberp my/tl-github-number)
+      (concat " "
+              (if (fboundp 'nerd-icons-octicon)
+                  (nerd-icons-octicon "nf-oct-mark_github")
+                "GH")
+              " "
+              (cond ((<= my/tl-github-number 0) "")
+                    ((> my/tl-github-number 99) "99+")
+                    (t (number-to-string my/tl-github-number)))
+              " ")))
+
   ;; Раскладка блоков (LHS/RHS), как doom-modeline 'main'.
   (setq telephone-line-lhs
         '((accent . (my/tl-eldoc my/tl-buffer-info))
@@ -319,8 +382,9 @@
                                        my/tl-word-count my/tl-selection))))
 
   (setq telephone-line-rhs
-        '((nil    . (my/tl-compilation my/tl-lsp
-                                       telephone-line-misc-info-segment my/tl-check))
+        '((nil    . (my/tl-compilation telephone-line-misc-info-segment
+                                       my/tl-persp-name my/tl-mu4e my/tl-github
+                                       my/tl-lsp my/tl-minor-modes my/tl-check))
           (accent . (my/tl-encoding telephone-line-major-mode-segment
                                     my/tl-process telephone-line-vc-segment))))
 
