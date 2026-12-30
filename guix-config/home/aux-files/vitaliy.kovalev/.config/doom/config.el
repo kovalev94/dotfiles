@@ -375,6 +375,14 @@
                                        telephone-line-vc-segment))
           (accent . (telephone-line-major-mode-segment))))
 
+  ;; ВАЖНО: `custom-set-faces!' не создаёт НОВЫЕ лица, только правит
+  ;; существующие. Поэтому групповое лицо объявляем через `defface' — иначе при
+  ;; рендере разделителя `face-attribute' падает на несуществующем лице, и вся
+  ;; группа `misc' (воркспейсы/дата/ветка/процесс) отбрасывается.
+  (defface my/tl-misc-face
+    '((t (:background "#6272a4" :foreground "#f8f8f2")))
+    "Face for the telephone-line misc group.")
+
   ;; Фон для воркспейсов/даты/ветки/процесса.
   (setq telephone-line-faces
         (append '((misc . (my/tl-misc-face . mode-line-inactive)))
@@ -394,9 +402,7 @@
       '(telephone-line-evil-replace :background "#ff5555" :foreground "#f8f8f2" :weight bold)
       '(telephone-line-evil-motion :background "#ff79c6" :foreground "#282a36" :weight bold)
       '(telephone-line-evil-operator :background "#f1fa8c" :foreground "#282a36" :weight bold)
-      '(telephone-line-evil-emacs :background "#bd93f9" :foreground "#282a36" :weight bold)
-      ;; Доп. группа
-      '(my/tl-misc-face :background "#6272a4" :foreground "#f8f8f2")))
+      '(telephone-line-evil-emacs :background "#bd93f9" :foreground "#282a36" :weight bold)))
   (add-hook 'doom-load-theme-hook #'my/tl-apply-faces)
   (my/tl-apply-faces)
 
