@@ -97,6 +97,7 @@
    emacs-nerd-icons-completion emacs-dashboard
    emacs-org-texlive-collection texlive-xetex
    fd emacs-tramp emacs-restclient
+   emacs-telephone-line
    ;; Mail
    mu isync
    ;; Python IDE
