@@ -383,11 +383,21 @@
                                        my/tl-word-count my/tl-selection))))
 
   (setq telephone-line-rhs
-        '((nil    . (my/tl-compilation telephone-line-misc-info-segment
-                                       my/tl-mu4e my/tl-github
-                                       my/tl-lsp my/tl-check))
-          (accent . (my/tl-encoding telephone-line-major-mode-segment
-                                    my/tl-process telephone-line-vc-segment))))
+        '((misc    . (my/tl-compilation telephone-line-misc-info-segment
+                                        my/tl-mu4e my/tl-github
+                                        my/tl-lsp my/tl-check my/tl-encoding))
+          (accent  . (telephone-line-major-mode-segment))
+          (process . (my/tl-process))
+          (vc      . (telephone-line-vc-segment))))
+
+  ;; Дополнительные цветовые группы (по умолчанию есть только evil/accent/nil):
+  ;; чтобы соседние сегменты (режим / ветка / процесс / воркспейсы-дата) не
+  ;; сливались в один цвет.
+  (setq telephone-line-faces
+        (append '((vc      . (my/tl-vc-face . mode-line-inactive))
+                  (misc    . (my/tl-misc-face . mode-line-inactive))
+                  (process . (my/tl-process-face . mode-line-inactive)))
+                telephone-line-faces))
 
   ;; Внятная палитра под Dracula (тема задаёт сероватые telephone-line-*).
   (defun my/tl-apply-faces ()
@@ -403,7 +413,11 @@
       '(telephone-line-evil-replace :background "#ff5555" :foreground "#f8f8f2" :weight bold)
       '(telephone-line-evil-motion :background "#ff79c6" :foreground "#282a36" :weight bold)
       '(telephone-line-evil-operator :background "#f1fa8c" :foreground "#282a36" :weight bold)
-      '(telephone-line-evil-emacs :background "#bd93f9" :foreground "#282a36" :weight bold)))
+      '(telephone-line-evil-emacs :background "#bd93f9" :foreground "#282a36" :weight bold)
+      ;; Доп. группы
+      '(my/tl-vc-face :background "#8be9fd" :foreground "#282a36" :weight bold)
+      '(my/tl-misc-face :background "#6272a4" :foreground "#f8f8f2")
+      '(my/tl-process-face :background "#ffb86c" :foreground "#282a36" :weight bold)))
   (add-hook 'doom-load-theme-hook #'my/tl-apply-faces)
   (my/tl-apply-faces)
 
