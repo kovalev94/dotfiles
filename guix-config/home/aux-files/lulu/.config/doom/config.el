@@ -308,10 +308,20 @@
       (when (or eol-part sys-part)
         (concat " " (string-join (delq nil (list eol-part sys-part)) " ") " "))))
 
-  ;; process: `mode-line-process` — условно.
+  ;; misc-info: воркспейсы (EXWM), дата/время и прочее из `global-mode-string'.
+  ;; `propertize' заменяет face целиком, поэтому фон группы `misc' форсится
+  ;; поверх лиц exwm-modeline/display-time — иначе на активной панели они
+  ;; «проваливаются» на фон фрейма (выглядят как дыры / не отображаются).
+  (telephone-line-defsegment* my/tl-misc-info ()
+    (let ((s (format-mode-line mode-line-misc-info)))
+      (unless (string-empty-p (string-trim s))
+        (propertize s 'face 'my/tl-misc-face))))
+
+  ;; process: `mode-line-process` (char:, :run и т. п.) — условно.
   (telephone-line-defsegment* my/tl-process ()
     (let ((s (string-trim (format-mode-line mode-line-process))))
-      (unless (string-empty-p s) (concat " " s " "))))
+      (unless (string-empty-p s)
+        (propertize (concat " " s " ") 'face 'my/tl-misc-face))))
 
   ;; minor-modes: активные минорные режимы (лайтеры) — условно.
   (telephone-line-defsegment* my/tl-minor-modes ()
@@ -388,7 +398,7 @@
   ;; отдельными группами — иначе панель шире экрана и правый край (воркспейсы)
   ;; уезжает за границу.
   (setq telephone-line-rhs
-        '((misc   . (my/tl-compilation telephone-line-misc-info-segment
+        '((misc   . (my/tl-compilation my/tl-misc-info
                                        my/tl-mu4e my/tl-github my/tl-lsp
                                        my/tl-check my/tl-encoding my/tl-process
                                        telephone-line-vc-segment))
