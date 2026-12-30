@@ -145,3 +145,226 @@
   (setq agent-shell-preferred-agent-config
         (agent-shell-opencode-make-agent-config))
   (setq agent-shell-session-restore-verbosity 'full))
+
+;;; Modeline: telephone-line (замена doom-modeline).
+;;; Раскладка повторяет doom-modeline 'main' с настройками модуля
+;;; :ui modeline (modules/ui/modeline/config.el). Сегменты, которые Doom
+;;; отключал (github, mu4e, persp-name, minor-modes), добавлены как условные —
+;;; показываются только когда соответствующий режим/данные активны.
+;;; Имя буфера — относительно корня проекта (relative-from-project);
+;;; кодировка/eol — только не-дефолтные; иконка файла/режима — nerd-icons.
+;;; Переходы между блоками — градиент (`telephone-line-gradient`).
+;;; EXWM-воркспейсы, время и прочее приходят через `global-mode-string`
+;;; (`exwm-modeline-mode`, `display-time-mode`), который рендерит
+;;; `telephone-line-misc-info-segment`.
+(use-package! telephone-line
+  :demand t
+  :config
+  ;; Градиентные переходы между блоками.
+  (setq telephone-line-primary-left-separator 'telephone-line-gradient
+        telephone-line-secondary-left-separator 'telephone-line-gradient
+        telephone-line-primary-right-separator 'telephone-line-gradient
+        telephone-line-secondary-right-separator 'telephone-line-gradient)
+
+  ;; buffer-info: иконка + состояние (modified/read-only) + имя буфера
+  ;; относительно корня проекта (doom-modeline-buffer-file-name-style
+  ;; 'relative-from-project).
+  (telephone-line-defsegment* my/tl-buffer-info ()
+    (let* ((file (buffer-file-name))
+           (root (and file (fboundp 'doom-project-root) (doom-project-root)))
+           (name (cond
+                  ((and file root) (file-relative-name file root))
+                  (file (abbreviate-file-name file))
+                  (t (buffer-name))))
+           (state (cond ((and file (buffer-modified-p)) "● ")
+                        (buffer-read-only "")
+                        (t "")))
+           (icon (if (and file (fboundp 'nerd-icons-icon-for-file))
+                     (concat (nerd-icons-icon-for-file file) " ")
+                   "")))
+      (concat icon state name)))
+
+  ;; buffer-position: строка:столбец + процент.
+  (telephone-line-defsegment* my/tl-position ()
+    (format-mode-line '("%l:%c %p")))
+
+  ;; check: flycheck/flymake, «simple»-стиль как у doom-modeline.
+  (telephone-line-defsegment* my/tl-check ()
+    (cond
+     ((bound-and-true-p flycheck-mode)
+      (pcase flycheck-last-status-change
+        ('finished (let-alist (flycheck-count-errors flycheck-current-errors)
+                     (when (or .error .warning)
+                       (propertize (format "E:%s W:%s" (or .error 0) (or .warning 0))
+                                   'face 'error))))
+        ('running "*")))
+     ((bound-and-true-p flymake-mode)
+      (format-mode-line flymake-mode-line-format))))
+
+  ;; Режимы, в которых показывается счётчик слов (как
+  ;; doom-modeline-continuous-word-count-modes).
+  (defvar my/tl-word-count-modes '(markdown-mode gfm-mode org-mode)
+    "Major modes where the word count is shown.")
+
+  ;; eldoc: сигнатура/инфо от eldoc (в т. ч. LSP) — условно.
+  (telephone-line-defsegment* my/tl-eldoc ()
+    (when (and (bound-and-true-p eldoc-mode)
+               (bound-and-true-p eldoc-mode-line-string)
+               (not (string-empty-p (format-mode-line eldoc-mode-line-string))))
+      (concat " " (format-mode-line eldoc-mode-line-string) " ")))
+
+  ;; remote-host: хост для удалённых буферов — условно.
+  (telephone-line-defsegment* my/tl-remote-host ()
+    (when (and default-directory (file-remote-p default-directory))
+      (concat " @" (file-remote-p default-directory 'host) " ")))
+
+  ;; word-count: число слов в режимах из `my/tl-word-count-modes` — условно.
+  (telephone-line-defsegment* my/tl-word-count ()
+    (when (member major-mode my/tl-word-count-modes)
+      (format " %dW " (count-words (point-min) (point-max)))))
+
+  ;; selection-info: выделение (chars/lines/block) — условно.
+  (telephone-line-defsegment* my/tl-selection ()
+    (when (and (or mark-active
+                   (and (bound-and-true-p evil-local-mode) (eq evil-state 'visual)))
+               (not (minibufferp)))
+      (let* ((evil-visual (and (bound-and-true-p evil-local-mode)
+                               (eq evil-state 'visual)))
+             (beg (if evil-visual evil-visual-beginning (region-beginning)))
+             (end (if evil-visual evil-visual-end (region-end)))
+             (lines (count-lines beg end))
+             (chars (- end beg))
+             (block (or (bound-and-true-p rectangle-mark-mode)
+                        (and (bound-and-true-p evil-visual-selection)
+                             (eq 'block evil-visual-selection))))
+             (cols (abs (- (save-excursion (goto-char end) (current-column))
+                           (save-excursion (goto-char beg) (current-column))))))
+        (format " %s "
+                (cond
+                 (block (format "%dx%dB" lines cols))
+                 ((and (bound-and-true-p evil-visual-selection)
+                       (eq evil-visual-selection 'line))
+                  (format "%dL" lines))
+                 ((> lines 1) (format "%dC %dL" chars lines))
+                 (t (format "%dC" chars)))))))
+
+  ;; compilation: идёт компиляция — условно.
+  (telephone-line-defsegment* my/tl-compilation ()
+    (when (bound-and-true-p compilation-in-progress)
+      " [Compiling] "))
+
+  ;; lsp: состояние LSP (eglot / lsp-mode / citre) — условно.
+  (telephone-line-defsegment* my/tl-lsp ()
+    (cond
+     ((bound-and-true-p eglot--managed-mode)
+      (concat " LSP"
+              (if (> (or (bound-and-true-p eglot--pending-actions) 0) 0) "●" "")
+              " "))
+     ((bound-and-true-p lsp-mode) " LSP ")
+     ((bound-and-true-p citre-mode) " tags ")))
+
+  ;; buffer-encoding: кодировка/eol, только не-дефолтные (nondefault).
+  (telephone-line-defsegment* my/tl-encoding ()
+    (let* ((eol (coding-system-eol-type buffer-file-coding-system))
+           (eol-part (when (and (memq eol '(0 1 2)) (not (equal eol 0)))
+                       (pcase eol (0 "LF") (1 "CRLF") (2 "CR"))))
+           (sys (coding-system-plist buffer-file-coding-system))
+           (cat (plist-get sys :category))
+           (sym (if (memq cat '(coding-category-undecided coding-category-utf-8))
+                    'utf-8
+                  (plist-get sys :name)))
+           (sys-part (when (and (not (eq cat 'coding-category-undecided))
+                                (not (eq sym 'utf-8)))
+                       (upcase (symbol-name sym)))))
+      (when (or eol-part sys-part)
+        (concat " " (string-join (delq nil (list eol-part sys-part)) " ") " "))))
+
+  ;; process: `mode-line-process` — условно.
+  (telephone-line-defsegment* my/tl-process ()
+    (let ((s (string-trim (format-mode-line mode-line-process))))
+      (unless (string-empty-p s) (concat " " s " "))))
+
+  ;; minor-modes: активные минорные режимы (лайтеры) — условно.
+  (telephone-line-defsegment* my/tl-minor-modes ()
+    (when (boundp 'mode-line-minor-modes)
+      (let ((s (string-trim (format-mode-line mode-line-minor-modes))))
+        (unless (string-empty-p s) (concat " " s " ")))))
+
+  ;; persp-name: текущий воркспейс/перспектива (persp-mode) — условно.
+  (telephone-line-defsegment* my/tl-persp-name ()
+    (when (and (bound-and-true-p persp-mode)
+               (fboundp 'safe-persp-name)
+               (fboundp 'get-current-persp))
+      (let ((name (safe-persp-name (get-current-persp))))
+        (unless (and (boundp 'persp-nil-name) (string= persp-nil-name name))
+          (concat " " name " ")))))
+
+  ;; mu4e: число непрочитанных писем — условно.
+  (telephone-line-defsegment* my/tl-mu4e ()
+    (let ((n (cond ((and (bound-and-true-p mu4e-alert-mode-line)
+                         (numberp mu4e-alert-mode-line))
+                    mu4e-alert-mode-line)
+                   ((and (bound-and-true-p mu4e-modeline-mode)
+                         (fboundp 'mu4e-bookmark-favorite))
+                    (plist-get (mu4e-bookmark-favorite) :unread)))))
+      (when (and n (> n 0))
+        (concat " " (if (> n 99) "99+" (number-to-string n)) " "))))
+
+  ;; github: число непрочитанных уведомлений (нужны `async' и `ghub').
+  (defvar my/tl-github-number nil
+    "Число непрочитанных уведомлений GitHub (nil — ещё не получено).")
+  (defun my/tl-github-fetch (&rest _)
+    "Асинхронно обновить `my/tl-github-number'."
+    (when (and (require 'async nil t) (require 'ghub nil t))
+      (async-start
+       `(lambda ()
+          ,(async-inject-variables "\\`\\(load-path\\|auth-sources\\)\\'")
+          (when (require 'ghub nil t)
+            (with-timeout (10)
+              (ignore-errors
+                (let* ((host (alist-get 'github ghub-default-host-alist))
+                       (username (and host (ghub--username host)))
+                       (token (and username
+                                   (or (ghub--token host username 'forge t)
+                                       (ghub--token host username 'ghub t)))))
+                  (when (and host username token)
+                    (ghub-get "/notifications" '((notifications . t))
+                              :host host :username username :auth token
+                              :unpaginate t :noerror t)))))))
+       (lambda (result) (setq my/tl-github-number (length result))))))
+  (run-with-idle-timer 30 600 #'my/tl-github-fetch)
+
+  (telephone-line-defsegment* my/tl-github ()
+    (when (numberp my/tl-github-number)
+      (concat " "
+              (if (fboundp 'nerd-icons-octicon)
+                  (nerd-icons-octicon "nf-oct-mark_github")
+                "GH")
+              " "
+              (cond ((<= my/tl-github-number 0) "")
+                    ((> my/tl-github-number 99) "99+")
+                    (t (number-to-string my/tl-github-number)))
+              " ")))
+
+  ;; Раскладка блоков (LHS/RHS), как doom-modeline 'main'.
+  (setq telephone-line-lhs
+        '((accent . (my/tl-eldoc my/tl-buffer-info))
+          (nil    . (my/tl-remote-host my/tl-position
+                                       my/tl-word-count my/tl-selection))))
+
+  (setq telephone-line-rhs
+        '((nil    . (my/tl-compilation telephone-line-misc-info-segment
+                                       my/tl-persp-name my/tl-mu4e my/tl-github
+                                       my/tl-lsp my/tl-minor-modes my/tl-check))
+          (accent . (my/tl-encoding telephone-line-major-mode-segment
+                                    my/tl-process telephone-line-vc-segment))))
+
+  ;; doom-modeline включал эти режимы в своём модуле — сохраняем поведение.
+  (column-number-mode 1)
+  (size-indication-mode 1)
+  (telephone-line-mode 1))
+
+;; Батарейка на этой машине не нужна (в отличие от lulu). `~/.exwm` включает
+;; `display-battery-mode` глобально уже после загрузки конфига, поэтому гасим
+;; её в `exwm-init-hook`.
+(add-hook 'exwm-init-hook (lambda () (display-battery-mode -1)))
