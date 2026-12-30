@@ -353,21 +353,21 @@
           (nil    . (my/tl-remote-host my/tl-position
                                        my/tl-word-count my/tl-selection))))
 
+  ;; ВАЖНО: каждая цветовая группа добавляет разделитель, даже если пустая
+  ;; (см. `telephone-line-add-separators'). Поэтому условные сегменты
+  ;; (process, vcs и т. п.) держим внутри непустой группы `misc`, а не
+  ;; отдельными группами — иначе панель шире экрана и правый край (воркспейсы)
+  ;; уезжает за границу.
   (setq telephone-line-rhs
-        '((misc    . (my/tl-compilation telephone-line-misc-info-segment
-                                        my/tl-mu4e my/tl-github
-                                        my/tl-lsp my/tl-check my/tl-encoding))
-          (accent  . (telephone-line-major-mode-segment))
-          (process . (my/tl-process))
-          (vc      . (telephone-line-vc-segment))))
+        '((misc   . (my/tl-compilation telephone-line-misc-info-segment
+                                       my/tl-mu4e my/tl-github my/tl-lsp
+                                       my/tl-check my/tl-encoding my/tl-process
+                                       telephone-line-vc-segment))
+          (accent . (telephone-line-major-mode-segment))))
 
-  ;; Дополнительные цветовые группы (по умолчанию есть только evil/accent/nil):
-  ;; чтобы соседние сегменты (режим / ветка / процесс / воркспейсы-дата) не
-  ;; сливались в один цвет.
+  ;; Фон для воркспейсов/даты/ветки/процесса.
   (setq telephone-line-faces
-        (append '((vc      . (my/tl-vc-face . mode-line-inactive))
-                  (misc    . (my/tl-misc-face . mode-line-inactive))
-                  (process . (my/tl-process-face . mode-line-inactive)))
+        (append '((misc . (my/tl-misc-face . mode-line-inactive)))
                 telephone-line-faces))
 
   ;; Внятная палитра под Dracula (тема задаёт сероватые telephone-line-*).
@@ -385,10 +385,8 @@
       '(telephone-line-evil-motion :background "#ff79c6" :foreground "#282a36" :weight bold)
       '(telephone-line-evil-operator :background "#f1fa8c" :foreground "#282a36" :weight bold)
       '(telephone-line-evil-emacs :background "#bd93f9" :foreground "#282a36" :weight bold)
-      ;; Доп. группы
-      '(my/tl-vc-face :background "#8be9fd" :foreground "#282a36" :weight bold)
-      '(my/tl-misc-face :background "#6272a4" :foreground "#f8f8f2")
-      '(my/tl-process-face :background "#ffb86c" :foreground "#282a36" :weight bold)))
+      ;; Доп. группа
+      '(my/tl-misc-face :background "#6272a4" :foreground "#f8f8f2")))
   (add-hook 'doom-load-theme-hook #'my/tl-apply-faces)
   (my/tl-apply-faces)
 
