@@ -279,20 +279,22 @@
       (when (or eol-part sys-part)
         (concat " " (string-join (delq nil (list eol-part sys-part)) " ") " "))))
 
-  ;; misc-info: воркспейсы (EXWM), дата/время и прочее из `global-mode-string'.
-  ;; `propertize' заменяет face целиком, поэтому фон группы `misc' форсится
-  ;; поверх лиц exwm-modeline/display-time — иначе на активной панели они
-  ;; «проваливаются» на фон фрейма (выглядят как дыры / не отображаются).
-  (telephone-line-defsegment* my/tl-misc-info ()
-    (let ((s (format-mode-line mode-line-misc-info)))
-      (unless (string-empty-p (string-trim s))
-        (propertize s 'face 'my/tl-misc-face))))
+  ;; workspaces: воркспейсы EXWM (exwm-modeline) — свой блок.
+  (telephone-line-defsegment* my/tl-workspaces ()
+    (when (bound-and-true-p exwm-modeline-mode)
+      (let ((s (string-trim (or (frame-parameter nil 'exwm-modeline--string) ""))))
+        (unless (string-empty-p s) (concat " " s " ")))))
+
+  ;; time: дата/время (display-time) — свой блок.
+  (telephone-line-defsegment* my/tl-time ()
+    (when (bound-and-true-p display-time-mode)
+      (let ((s (string-trim (or display-time-string ""))))
+        (unless (string-empty-p s) (concat " " s " ")))))
 
   ;; process: `mode-line-process` (char:, :run и т. п.) — условно.
   (telephone-line-defsegment* my/tl-process ()
     (let ((s (string-trim (format-mode-line mode-line-process))))
-      (unless (string-empty-p s)
-        (propertize (concat " " s " ") 'face 'my/tl-misc-face))))
+      (unless (string-empty-p s) (concat " " s " "))))
 
   ;; minor-modes: активные минорные режимы (лайтеры) — условно.
   (telephone-line-defsegment* my/tl-minor-modes ()
@@ -357,36 +359,64 @@
               " ")))
 
   ;; Раскладка блоков (LHS/RHS), как doom-modeline 'main'.
+  ;; `base' — нейтральная группа (фон `mode-line'), даёт фон `position'.
   (setq telephone-line-lhs
         '((evil   . (telephone-line-evil-tag-segment))
           (accent . (my/tl-eldoc my/tl-buffer-info))
-          (nil    . (my/tl-remote-host my/tl-position
+          (base   . (my/tl-remote-host my/tl-position
                                        my/tl-word-count my/tl-selection))))
 
   ;; ВАЖНО: каждая цветовая группа добавляет разделитель, даже если пустая
-  ;; (см. `telephone-line-add-separators'). Поэтому условные сегменты
-  ;; (process, vcs и т. п.) держим внутри непустой группы `misc`, а не
-  ;; отдельными группами — иначе панель шире экрана и правый край (воркспейсы)
-  ;; уезжает за границу.
+  ;; (см. `telephone-line-add-separators'), поэтому условные сегменты держим
+  ;; в непустых группах (workspaces/time/major-mode всегда непустые).
+  ;; Порядок как у doom-modeline: workspaces, дата, ... major-mode, process, vcs.
   (setq telephone-line-rhs
-        '((misc   . (my/tl-compilation my/tl-misc-info
-                                       my/tl-mu4e my/tl-github my/tl-lsp
-                                       my/tl-check my/tl-encoding my/tl-process
-                                       telephone-line-vc-segment))
-          (accent . (telephone-line-major-mode-segment))))
+        '((misc   . (my/tl-workspaces))
+          (time   . (my/tl-time))
+          (accent . (telephone-line-major-mode-segment my/tl-process
+                                                       telephone-line-vc-segment
+                                                       my/tl-check my/tl-encoding
+                                                       my/tl-lsp my/tl-mu4e
+                                                       my/tl-github my/tl-compilation))))
 
   ;; ВАЖНО: `custom-set-faces!' не создаёт НОВЫЕ лица, только правит
-  ;; существующие. Поэтому групповое лицо объявляем через `defface' — иначе при
-  ;; рендере разделителя `face-attribute' падает на несуществующем лице, и вся
-  ;; группа `misc' (воркспейсы/дата/ветка/процесс) отбрасывается.
+  ;; существующие. Поэтому групповые лица объявляем через `defface'.
   (defface my/tl-misc-face
     '((t (:background "#6272a4" :foreground "#f8f8f2")))
-    "Face for the telephone-line misc group.")
+    "Face for the telephone-line workspaces group.")
+  (defface my/tl-time-face
+    '((t (:background "#8be9fd" :foreground "#282a36" :weight bold)))
+    "Face for the telephone-line date/time group.")
 
-  ;; Фон для воркспейсов/даты/ветки/процесса.
+  ;; Группы: `base' — нейтральный фон, `misc' — воркспейсы, `time' — дата/время.
   (setq telephone-line-faces
-        (append '((misc . (my/tl-misc-face . mode-line-inactive)))
+        (append '((base . (mode-line . mode-line-inactive))
+                  (misc . (my/tl-misc-face . mode-line-inactive))
+                  (time . (my/tl-time-face . mode-line-inactive)))
                 telephone-line-faces))
+
+  ;; Заливка между левой и правой частями должна быть нейтральной (фон панели),
+  ;; а не цветом первой правой группы. Переопределяем генератор с нейтральным
+  ;; лицом `mode-line' для правого `telephone-line-fill'.
+  (defun telephone-line--generate-mode-line ()
+    `(,@(telephone-line--generate-mode-line-lhs)
+      (:eval (when (or telephone-line-center-lhs telephone-line-center-rhs)
+               (telephone-line-fill
+                (/ (+ (window-width)
+                      (telephone-line-width
+                       ',(telephone-line--generate-mode-line-center)
+                       ,(- (length telephone-line-rhs) 1)
+                       ,telephone-line-primary-right-separator))
+                   2)
+                (telephone-line-face-map (caar telephone-line-center-lhs)))))
+      ,@(telephone-line--generate-mode-line-center)
+      (:eval (telephone-line-fill
+              (telephone-line-width
+               ',(telephone-line--generate-mode-line-rhs)
+               ,(- (length telephone-line-rhs) 1)
+               ,telephone-line-primary-right-separator)
+              'mode-line))
+      ,@(telephone-line--generate-mode-line-rhs)))
 
   ;; Внятная палитра под Dracula (тема задаёт сероватые telephone-line-*).
   (defun my/tl-apply-faces ()
