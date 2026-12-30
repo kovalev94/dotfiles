@@ -149,7 +149,7 @@
 ;;; Modeline: telephone-line (замена doom-modeline).
 ;;; Раскладка повторяет doom-modeline 'main' с настройками модуля
 ;;; :ui modeline (modules/ui/modeline/config.el). Сегменты, которые Doom
-;;; отключал (github, mu4e, persp-name, minor-modes), добавлены как условные —
+;;; отключал (github, mu4e), добавлены как условные —
 ;;; показываются только когда соответствующий режим/данные активны.
 ;;; Имя буфера — относительно корня проекта (relative-from-project);
 ;;; кодировка/eol — только не-дефолтные; иконка файла/режима — nerd-icons.
@@ -348,16 +348,35 @@
 
   ;; Раскладка блоков (LHS/RHS), как doom-modeline 'main'.
   (setq telephone-line-lhs
-        '((accent . (my/tl-eldoc my/tl-buffer-info))
+        '((evil   . (telephone-line-evil-tag-segment))
+          (accent . (my/tl-eldoc my/tl-buffer-info))
           (nil    . (my/tl-remote-host my/tl-position
                                        my/tl-word-count my/tl-selection))))
 
   (setq telephone-line-rhs
         '((nil    . (my/tl-compilation telephone-line-misc-info-segment
-                                       my/tl-persp-name my/tl-mu4e my/tl-github
-                                       my/tl-lsp my/tl-minor-modes my/tl-check))
+                                       my/tl-mu4e my/tl-github
+                                       my/tl-lsp my/tl-check))
           (accent . (my/tl-encoding telephone-line-major-mode-segment
                                     my/tl-process telephone-line-vc-segment))))
+
+  ;; Внятная палитра под Dracula (тема задаёт сероватые telephone-line-*).
+  (defun my/tl-apply-faces ()
+    "Навесить цвета telephone-line под тему Dracula."
+    (custom-set-faces!
+      '(mode-line :background "#44475a" :foreground "#f8f8f2")
+      '(mode-line-inactive :background "#282a36" :foreground "#6272a4")
+      '(telephone-line-accent-active :background "#bd93f9" :foreground "#282a36" :weight bold)
+      '(telephone-line-accent-inactive :background "#6272a4" :foreground "#282a36")
+      '(telephone-line-evil-normal :background "#50fa7b" :foreground "#282a36" :weight bold)
+      '(telephone-line-evil-insert :background "#8be9fd" :foreground "#282a36" :weight bold)
+      '(telephone-line-evil-visual :background "#ffb86c" :foreground "#282a36" :weight bold)
+      '(telephone-line-evil-replace :background "#ff5555" :foreground "#f8f8f2" :weight bold)
+      '(telephone-line-evil-motion :background "#ff79c6" :foreground "#282a36" :weight bold)
+      '(telephone-line-evil-operator :background "#f1fa8c" :foreground "#282a36" :weight bold)
+      '(telephone-line-evil-emacs :background "#bd93f9" :foreground "#282a36" :weight bold)))
+  (add-hook 'doom-load-theme-hook #'my/tl-apply-faces)
+  (my/tl-apply-faces)
 
   ;; doom-modeline включал эти режимы в своём модуле — сохраняем поведение.
   (column-number-mode 1)
